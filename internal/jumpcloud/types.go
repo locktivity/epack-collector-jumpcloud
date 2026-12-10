@@ -92,6 +92,7 @@ type Organization struct {
 // lists administrators (directory users are /api/systemusers). A suspended
 // administrator has no Admin Portal or API access.
 type Administrator struct {
+	Answer            `json:"-"`
 	ID                string `json:"_id"`
 	Email             string `json:"email"`
 	EnableMultiFactor bool   `json:"enableMultiFactor"`
@@ -103,6 +104,7 @@ type Administrator struct {
 
 // System represents a managed device from the V1 /api/systems endpoint.
 type System struct {
+	Answer            `json:"-"`
 	ID                string                `json:"_id"`
 	Hostname          string                `json:"hostname"`
 	DisplayName       string                `json:"displayName"`
@@ -303,6 +305,7 @@ func rawContainsDeviceManaged(raw json.RawMessage) bool {
 // 1=fully encrypted, 2=encrypting, 3=decrypting, 4=encryption paused,
 // 5=decryption paused.
 type InsightBitLocker struct {
+	Answer           `json:"-"`
 	SystemID         string  `json:"system_id"`
 	CollectionTime   string  `json:"collection_time"`
 	DeviceID         *string `json:"device_id"`
@@ -314,6 +317,7 @@ type InsightBitLocker struct {
 // InsightALF is a row from /systeminsights/alf (macOS Application Layer
 // Firewall). global_state: 0=off, 1=on, 2=on and blocking all incoming.
 type InsightALF struct {
+	Answer         `json:"-"`
 	SystemID       string `json:"system_id"`
 	CollectionTime string `json:"collection_time"`
 	GlobalState    *int   `json:"global_state"`
@@ -323,6 +327,7 @@ type InsightALF struct {
 // /systeminsights/windows_security_center. Health strings are Windows
 // Security Center states: Good, Poor, Snoozed, Not Monitored, Error.
 type InsightWindowsSecurityCenter struct {
+	Answer         `json:"-"`
 	SystemID       string  `json:"system_id"`
 	CollectionTime string  `json:"collection_time"`
 	Firewall       *string `json:"firewall"`
@@ -332,6 +337,7 @@ type InsightWindowsSecurityCenter struct {
 // /systeminsights/windows_security_products. remediation_path is
 // deliberately not modeled.
 type InsightWindowsSecurityProduct struct {
+	Answer             `json:"-"`
 	SystemID           string   `json:"system_id"`
 	CollectionTime     string   `json:"collection_time"`
 	Type               *string  `json:"type"`
@@ -342,6 +348,7 @@ type InsightWindowsSecurityProduct struct {
 // InsightUser is a row from /systeminsights/users. Home directory, shell,
 // and other account detail are deliberately not modeled.
 type InsightUser struct {
+	Answer         `json:"-"`
 	SystemID       string  `json:"system_id"`
 	CollectionTime string  `json:"collection_time"`
 	Username       *string `json:"username"`

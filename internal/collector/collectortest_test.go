@@ -32,12 +32,46 @@ var kitOperations = []string{
 	jumpcloud.OpQueryEvents,
 }
 
-// kitIgnore keeps the text lists readers parse out of the value comparison.
-// A fault adds a diagnostics warning and an availability entry by design,
-// and the gaps say the same.
-var kitIgnore = map[string][]string{
-	detailedPath:        {"/diagnostics"},
-	endpointPosturePath: {"/availability"},
+const kitWaiverExpires = "2027-12-10"
+
+// kitWaivers keeps the text lists readers parse out of the value comparison:
+// a fault adds a diagnostics warning and an availability entry by design,
+// and the gaps say the same. No sandbox recording is replayed yet.
+var kitWaivers = []collectortest.Waiver{
+	{Check: collectortest.WaiveIgnore, Subject: detailedPath + " /diagnostics", Reason: "The diagnostics repeat the run's gaps in text, so a fault changes them as it should.", Expires: kitWaiverExpires},
+	{Check: collectortest.WaiveIgnore, Subject: endpointPosturePath + " /availability", Reason: "The availability entries repeat the run's gaps in text, so a fault changes them as it should.", Expires: kitWaiverExpires},
+	{Check: collectortest.WaiveRecording, Subject: "jumpcloud", Reason: "The suite builds JumpCloud's answers by hand; no sandbox recording is replayed yet.", Expires: kitWaiverExpires},
+}
+
+// The docs pages the omissions and populations cite.
+const (
+	docsV1       = "https://docs.jumpcloud.com/api/1.0/index.html"
+	docsV2       = "https://docs.jumpcloud.com/api/2.0/index.html"
+	docsInsights = "https://docs.jumpcloud.com/api/insights/directory/1.0/index.html"
+)
+
+// kitOmissions are the fields JumpCloud leaves out, or sends as null, to
+// mean a value.
+var kitOmissions = []collectortest.Omission{
+	{Operation: jumpcloud.OpListSystemUsers, Field: "/results/*/mfaEnrollment", Reason: "JumpCloud sends mfaEnrollment only for a user who has enrolled a factor, so without it the user's totp_enabled flag decides: " + docsV1},
+	{Operation: jumpcloud.OpListApplications, Field: "/results/*/sso", Reason: "JumpCloud sends sso only for an application with SSO set up, such as a SAML or OIDC application, and a bookmark has none: " + docsV1},
+	{Operation: jumpcloud.OpListSystems, Field: "/results/*/mdm", Reason: "JumpCloud sends mdm only for a system enrolled in an MDM, so a system without it is not enrolled: " + docsV1},
+	{Operation: jumpcloud.OpListAuthPolicies, Field: "/*/effect/obligations/mfa", Reason: "JumpCloud sends an mfa obligation only for a policy that sets one, so a policy without it does not require MFA: " + docsV2},
+	{Operation: jumpcloud.OpListAuthPolicies, Field: "/*/effect/obligations/mfaFactors", Reason: "JumpCloud sends mfaFactors only for a policy that limits the factors, so a policy without it accepts any factor: " + docsV2},
+	{Operation: jumpcloud.OpListAuthPolicies, Field: "/*/conditions/all", Reason: "A policy's conditions without an all list hold no conditions that must all be met: " + docsV2},
+}
+
+// kitPopulations are the lists JumpCloud answers in full, so an empty one
+// means there are none.
+var kitPopulations = []collectortest.Population{
+	{Operation: jumpcloud.OpListAuthPolicies, List: "/", Reason: "JumpCloud lists every authentication policy, so an empty list is an organization with none: " + docsV2},
+	{Operation: jumpcloud.OpListAuthPolicies, List: "/*/conditions/all", Reason: "An empty all list holds no conditions, so the policy applies on every sign-in it covers: " + docsV2},
+	{Operation: jumpcloud.OpListAuthPolicies, List: "/*/effect/obligations/mfaFactors", Reason: "An empty mfaFactors list limits no factor, so the policy accepts any factor: " + docsV2},
+	{Operation: jumpcloud.OpListBitLocker, List: "/", Reason: "System Insights lists the BitLocker volumes of every system that reported them, so an empty table is a fleet where none did: " + docsV2},
+	{Operation: jumpcloud.OpListWindowsSecurityCenter, List: "/", Reason: "System Insights lists the Security Center state of every Windows system that reported it, so an empty table is a fleet where none did: " + docsV2},
+	{Operation: jumpcloud.OpListWindowsSecurityProducts, List: "/", Reason: "System Insights lists the security products of every Windows system that reported them, so an empty table is a fleet where none did: " + docsV2},
+	{Operation: jumpcloud.OpListALF, List: "/", Reason: "System Insights lists the firewall state of every Mac that reported it, so an empty table is a fleet where none did: " + docsV2},
+	{Operation: jumpcloud.OpQueryEvents, List: "/", Reason: "Directory Insights returns every directory event in the window, up to the limit, so an empty list is a week with none: " + docsInsights},
 }
 
 // kitClean is the clean organization, with the values a fixed collector
@@ -292,7 +326,9 @@ func TestCollectorKit(t *testing.T) {
 		// The users list is the sign-in. The organization list fails the run
 		// when the configured org_id does not resolve.
 		Required:      []string{jumpcloud.OpListSystemUsers, jumpcloud.OpListOrganizations},
-		Ignore:        kitIgnore,
+		Waivers:       kitWaivers,
+		Omissions:     kitOmissions,
+		Populations:   kitPopulations,
 		Operations:    kitOperations,
 		GapOperations: true,
 	})
@@ -451,11 +487,23 @@ func TestRunLeavesRoleCountsOutForAnAdministratorWithNoRole(t *testing.T) {
 	})
 }
 
+// kitWantGap reports a problem unless the run recorded a partial
+// invalid_response gap over unmeasured items at path and pointer that names
+// op.
+func kitWantGap(t *testing.T, res componentsdk.InProcessResult, path, pointer, op string, unmeasured int) {
+	t.Helper()
+	g, ok := kitGap(res, path, pointer)
+	if !ok || g.Status != componentsdk.GapPartial || g.Code != componentsdk.CodeInvalidResponse || g.Unmeasured != unmeasured || g.Operation != op {
+		t.Errorf("gap at %s %s = %+v, want a partial invalid_response gap over %d naming %s", path, pointer, g, unmeasured, op)
+	}
+}
+
 // When JumpCloud leaves out a field a device's reading needs, the device
-// counts as unknown, and the control's percentage is left out with a
-// partial gap over those devices, in both artifacts. An unknown that
-// JumpCloud's data gives, such as a stale reading or an unrecognized
-// state, leaves the percentage over the other devices with no gap.
+// counts as unknown, and the control's percentage is left out. Its counts
+// are written under a partial gap over those devices that names the call,
+// in both artifacts. An unknown that JumpCloud's data gives, such as a
+// stale reading or an unrecognized state, leaves the percentage over the
+// other devices with no gap.
 func TestRunLeavesOutAPercentageWhenAFieldIsMissing(t *testing.T) {
 	disk, firewall, installed, healthy := measuredMetrics[0], measuredMetrics[1], measuredMetrics[2], measuredMetrics[3]
 	type metric struct {
@@ -464,53 +512,47 @@ func TestRunLeavesOutAPercentageWhenAFieldIsMissing(t *testing.T) {
 	}
 	cases := []struct {
 		name    string
+		op      string
 		edit    func(*kitTenant)
 		metrics []metric
 	}{
-		{"systems lastContact null", func(k *kitTenant) { k.systems = kitFieldTo(k.systems, "lastContact", nil) },
+		{"systems lastContact null", jumpcloud.OpListSystems, func(k *kitTenant) { k.systems = kitFieldTo(k.systems, "lastContact", nil) },
 			[]metric{{disk, 2, 2}}},
-		{"systems fde.active dropped", func(k *kitTenant) { k.systems = kitFieldTo(k.systems, "fde/active", kitDropped{}) },
+		{"systems fde.active dropped", jumpcloud.OpListSystems, func(k *kitTenant) { k.systems = kitFieldTo(k.systems, "fde/active", kitDropped{}) },
 			[]metric{{disk, 2, 2}}},
-		{"systems fde dropped", func(k *kitTenant) { k.systems = kitFieldTo(k.systems, "fde", kitDropped{}) },
+		{"systems fde dropped", jumpcloud.OpListSystems, func(k *kitTenant) { k.systems = kitFieldTo(k.systems, "fde", kitDropped{}) },
 			[]metric{{disk, 2, 2}}},
-		{"systems fde null", func(k *kitTenant) { k.systems = kitFieldTo(k.systems, "fde", nil) },
+		{"systems fde null", jumpcloud.OpListSystems, func(k *kitTenant) { k.systems = kitFieldTo(k.systems, "fde", nil) },
 			[]metric{{disk, 2, 2}}},
-		{"bitlocker_info collection_time null", func(k *kitTenant) { k.bitlocker = kitFieldTo(k.bitlocker, "collection_time", nil) },
+		{"bitlocker_info protection_status null", jumpcloud.OpListBitLocker, func(k *kitTenant) { k.bitlocker = kitFieldTo(k.bitlocker, "protection_status", nil) },
 			[]metric{{disk, 1, 1}}},
-		{"bitlocker_info system_id null", func(k *kitTenant) { k.bitlocker = kitFieldTo(k.bitlocker, "system_id", nil) },
+		{"bitlocker_info conversion_status dropped", jumpcloud.OpListBitLocker, func(k *kitTenant) {
+			k.bitlocker = kitFieldTo(k.bitlocker, "conversion_status", kitDropped{})
+		}, []metric{{disk, 1, 1}}},
+		{"bitlocker_info system_id empty", jumpcloud.OpListBitLocker, func(k *kitTenant) { k.bitlocker = kitFieldTo(k.bitlocker, "system_id", "") },
 			[]metric{{disk, 1, 1}}},
-		{"bitlocker_info protection_status null", func(k *kitTenant) { k.bitlocker = kitFieldTo(k.bitlocker, "protection_status", nil) },
-			[]metric{{disk, 1, 1}}},
-		{"bitlocker_info conversion_status dropped", func(k *kitTenant) { k.bitlocker = kitFieldTo(k.bitlocker, "conversion_status", kitDropped{}) },
-			[]metric{{disk, 1, 1}}},
-		{"alf collection_time null", func(k *kitTenant) { k.alf = kitFieldTo(k.alf, "collection_time", nil) },
+		{"alf global_state null", jumpcloud.OpListALF, func(k *kitTenant) { k.alf = kitFieldTo(k.alf, "global_state", nil) },
 			[]metric{{firewall, 1, 2}}},
-		{"alf system_id null", func(k *kitTenant) { k.alf = kitFieldTo(k.alf, "system_id", nil) },
+		{"alf collection_time empty", jumpcloud.OpListALF, func(k *kitTenant) { k.alf = kitFieldTo(k.alf, "collection_time", "") },
 			[]metric{{firewall, 1, 2}}},
-		{"alf global_state null", func(k *kitTenant) { k.alf = kitFieldTo(k.alf, "global_state", nil) },
-			[]metric{{firewall, 1, 2}}},
-		{"windows_security_center collection_time dropped", func(k *kitTenant) { k.securityCenter = kitFieldTo(k.securityCenter, "collection_time", kitDropped{}) },
-			[]metric{{firewall, 1, 2}}},
-		{"windows_security_center system_id null", func(k *kitTenant) { k.securityCenter = kitFieldTo(k.securityCenter, "system_id", nil) },
-			[]metric{{firewall, 1, 2}}},
-		{"windows_security_center firewall null", func(k *kitTenant) { k.securityCenter = kitFieldTo(k.securityCenter, "firewall", nil) },
-			[]metric{{firewall, 1, 2}}},
-		{"windows_security_products collection_time null", func(k *kitTenant) { k.products = kitFieldTo(k.products, "collection_time", nil) },
+		{"windows_security_center firewall null", jumpcloud.OpListWindowsSecurityCenter, func(k *kitTenant) {
+			k.securityCenter = kitFieldTo(k.securityCenter, "firewall", nil)
+		}, []metric{{firewall, 1, 2}}},
+		{"windows_security_products type null", jumpcloud.OpListWindowsSecurityProducts, func(k *kitTenant) { k.products = kitFieldTo(k.products, "type", nil) },
 			[]metric{{installed, 1, 3}, {healthy, 1, 3}}},
-		{"windows_security_products system_id null", func(k *kitTenant) { k.products = kitFieldTo(k.products, "system_id", nil) },
-			[]metric{{installed, 1, 3}, {healthy, 1, 3}}},
-		{"windows_security_products type null", func(k *kitTenant) { k.products = kitFieldTo(k.products, "type", nil) },
-			[]metric{{installed, 1, 3}, {healthy, 1, 3}}},
-		{"windows_security_products state null", func(k *kitTenant) { k.products = kitFieldTo(k.products, "state", nil) },
+		{"windows_security_products state null", jumpcloud.OpListWindowsSecurityProducts, func(k *kitTenant) { k.products = kitFieldTo(k.products, "state", nil) },
 			[]metric{{healthy, 1, 3}}},
-		{"windows_security_products signatures_up_to_date dropped", func(k *kitTenant) {
+		{"windows_security_products signatures_up_to_date dropped", jumpcloud.OpListWindowsSecurityProducts, func(k *kitTenant) {
 			k.products = kitFieldTo(k.products, "signatures_up_to_date", kitDropped{})
 		}, []metric{{healthy, 1, 3}}},
-		{"systems lastContact a month old", func(k *kitTenant) { k.systems = kitFieldTo(k.systems, "lastContact", "2026-09-01T00:00:00.000Z") },
+		{"windows_security_products collection_time empty", jumpcloud.OpListWindowsSecurityProducts, func(k *kitTenant) {
+			k.products = kitFieldTo(k.products, "collection_time", "")
+		}, []metric{{installed, 1, 3}, {healthy, 1, 3}}},
+		{"systems lastContact a month old", "", func(k *kitTenant) { k.systems = kitFieldTo(k.systems, "lastContact", "2026-09-01T00:00:00.000Z") },
 			[]metric{{disk, 0, 2}}},
-		{"alf global_state unrecognized", func(k *kitTenant) { k.alf = kitFieldTo(k.alf, "global_state", 7) },
+		{"alf global_state unrecognized", "", func(k *kitTenant) { k.alf = kitFieldTo(k.alf, "global_state", 7) },
 			[]metric{{firewall, 0, 2}}},
-		{"systems without the agent or fde", func(k *kitTenant) {
+		{"systems without the agent or fde", "", func(k *kitTenant) {
 			k.systems = kitFieldTo(kitFieldTo(k.systems, "agentVersion", kitDropped{}), "fde", kitDropped{})
 		}, []metric{{disk, 0, 2}}},
 	}
@@ -522,8 +564,15 @@ func TestRunLeavesOutAPercentageWhenAFieldIsMissing(t *testing.T) {
 			for _, m := range tc.metrics {
 				pct := m.summary + "/passing_pct"
 				if m.unmeasured > 0 {
-					kitWantPartial(t, res, detailedPath, pct, false, m.unmeasured)
-					kitWantPartial(t, res, endpointPosturePath, m.pointer, true, m.unmeasured)
+					if v, ok := kitAt(t, res, detailedPath, pct); !ok || v != nil {
+						t.Errorf("%s = %v, want null", pct, v)
+					}
+					if v, ok := kitAt(t, res, endpointPosturePath, m.pointer); ok {
+						t.Errorf("%s = %v, want it left out", m.pointer, v)
+					}
+					kitWantGap(t, res, detailedPath, m.summary, tc.op, m.unmeasured)
+					kitWantGap(t, res, endpointPosturePath, m.pointer, tc.op, m.unmeasured)
+					kitWantGap(t, res, endpointPosturePath, "/metric_coverage/"+m.path, tc.op, m.unmeasured)
 				} else {
 					if v, _ := kitAt(t, res, detailedPath, pct); v == nil {
 						t.Errorf("%s is null, want it over the devices that passed or failed", pct)
@@ -531,7 +580,7 @@ func TestRunLeavesOutAPercentageWhenAFieldIsMissing(t *testing.T) {
 					if _, ok := kitAt(t, res, endpointPosturePath, m.pointer); !ok {
 						t.Errorf("%s left out, want it over the devices that passed or failed", m.pointer)
 					}
-					for _, at := range []componentsdk.Location{detailed(pct), endpoint(m.pointer)} {
+					for _, at := range []componentsdk.Location{detailed(m.summary), detailed(pct), endpoint(m.pointer)} {
 						if g, ok := kitGap(res, at.Path, at.Pointer); ok {
 							t.Errorf("gap at %s %s = %+v, want none", at.Path, at.Pointer, g)
 						}
@@ -545,6 +594,49 @@ func TestRunLeavesOutAPercentageWhenAFieldIsMissing(t *testing.T) {
 						t.Errorf("%s %s = %v, want %d", at.Path, at.Pointer, v, m.unknown)
 					}
 				}
+			}
+			for _, check := range res.Result.Checks {
+				t.Errorf("check finding %+v", check)
+			}
+		})
+	}
+}
+
+// System Insights sends a system ID and a collection time on every row, so
+// a row without one fails the table's read. The controls that need the
+// table are left out with a gap that names the call.
+func TestRunLeavesOutAControlWhenAnInsightRowLacksItsKey(t *testing.T) {
+	disk, firewall, installed, healthy := measuredMetrics[0], measuredMetrics[1], measuredMetrics[2], measuredMetrics[3]
+	cases := []struct {
+		name    string
+		op      string
+		edit    func(*kitTenant)
+		metrics []endpointMetric
+	}{
+		{"bitlocker_info collection_time null", jumpcloud.OpListBitLocker, func(k *kitTenant) { k.bitlocker = kitFieldTo(k.bitlocker, "collection_time", nil) },
+			[]endpointMetric{disk}},
+		{"alf system_id dropped", jumpcloud.OpListALF, func(k *kitTenant) { k.alf = kitFieldTo(k.alf, "system_id", kitDropped{}) },
+			[]endpointMetric{firewall}},
+		{"windows_security_center system_id null", jumpcloud.OpListWindowsSecurityCenter, func(k *kitTenant) {
+			k.securityCenter = kitFieldTo(k.securityCenter, "system_id", nil)
+		}, []endpointMetric{firewall}},
+		{"windows_security_products collection_time dropped", jumpcloud.OpListWindowsSecurityProducts, func(k *kitTenant) {
+			k.products = kitFieldTo(k.products, "collection_time", kitDropped{})
+		}, []endpointMetric{installed, healthy}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			tenant := kitCleanTenant()
+			tc.edit(&tenant)
+			res := kitRun(t, kitConfig(), tenant.responses())
+			for _, m := range tc.metrics {
+				for _, at := range []componentsdk.Location{detailed(m.summary), endpoint(m.pointer)} {
+					if v, ok := kitAt(t, res, at.Path, at.Pointer); ok {
+						t.Errorf("%s %s = %v, want it left out", at.Path, at.Pointer, v)
+					}
+				}
+				kitWantGap(t, res, detailedPath, m.summary, tc.op, 1)
+				kitWantGap(t, res, endpointPosturePath, m.pointer, tc.op, 1)
 			}
 			for _, check := range res.Result.Checks {
 				t.Errorf("check finding %+v", check)

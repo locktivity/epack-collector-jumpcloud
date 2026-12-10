@@ -8,81 +8,17 @@ on:
   schedule:
     # New Go and dependency advisories land without code changes.
     - cron: "0 13 * * 1"
+  workflow_call:
+
+permissions:
+  contents: read
 
 jobs:
-  vulncheck:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-go@v7
-        with:
-          go-version-file: go.mod
-
-      - name: govulncheck
-        run: go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./...
-
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-go@v7
-        with:
-          go-version-file: go.mod
-
-      - name: Run tests
-        run: go test -race -v ./...
-
-  lint:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-go@v7
-        with:
-          go-version-file: go.mod
-
-      - name: golangci-lint
-        uses: golangci/golangci-lint-action@v9
-        with:
-          version: v2.9.0
-
-      - name: Forbidden-data check
-        run: ./scripts/check-forbidden-data.sh
-
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-go@v7
-        with:
-          go-version-file: go.mod
-
-      - name: Build
-        run: go build -o epack-collector-jumpcloud ./cmd/epack-collector-jumpcloud
-
-      - name: Verify binary runs
-        run: ./epack-collector-jumpcloud --version
-
-  conformance:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-go@v7
-        with:
-          go-version-file: go.mod
-
-      - name: Build
-        run: go build -o epack-collector-jumpcloud ./cmd/epack-collector-jumpcloud
-
-      - name: Install epack-conformance
-        run: |
-          EPACK_VERSION="$(go list -m -f '{{.Version}}' github.com/locktivity/epack)"
-          echo "Installing epack-conformance at ${EPACK_VERSION}"
-          go install -tags conformance github.com/locktivity/epack/cmd/epack-conformance@"${EPACK_VERSION}"
-
-      - name: Run conformance tests
-        run: epack-conformance collector ./epack-collector-jumpcloud --level standard
+  collector:
+    uses: locktivity/epack/.github/workflows/collector-ci.yaml@9744fef6752b28e7064edb1231243367192138f0 # v0.14.1
+    with:
+      name: jumpcloud
+      profile-url: ${{ vars.EVIDENCE_PROFILE_URL }}
+      conformance-secrets: JUMPCLOUD_API_KEY
+      checks: |
+        ./scripts/check-forbidden-data.sh

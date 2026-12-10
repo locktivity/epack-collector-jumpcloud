@@ -1,5 +1,7 @@
 package collector
 
+import "github.com/locktivity/epack-collector-jumpcloud/internal/jumpcloud"
+
 const SchemaVersion = "1.0.0"
 
 // OrgPosture is the top-level output of the JumpCloud collector.
@@ -101,8 +103,9 @@ type AdminMetrics struct {
 	// access or how users sign in, and privilegedTOTP those of them with
 	// TOTP enrolled. The idp-posture artifact counts these. noRole counts
 	// the administrators JumpCloud listed with no roleName, who could hold
-	// any role.
+	// any role, and noRoleAnswer is the call that listed the first of them.
 	privileged, privilegedTOTP, noRole int
+	noRoleAnswer                       jumpcloud.Answer
 }
 
 // AppMetrics contains SSO application metrics. SSOCoveragePct is null when

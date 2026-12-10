@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## v0.2.5
+
+- The collector is built on epack v0.14.1 and Go 1.27.5, and CI runs epack's shared collector workflow, which adds the conformance, surface, trace map and evidence diff checks. The test suite declares the checks it softens as waivers with a reason and an expiry date, including that no sandbox recording exists yet, and `make check` runs what CI runs.
+- Each release attaches `epack-collector-jumpcloud.manifest.json`, which the binary prints with `--describe`: every field the collector can write, with its label, summary, kind, topic and level, the vendor page that explains it where one does, and for each level the question it answers and the access it needs, from `docs/schema/levels.json`. The schema now gives every number and true-or-false value a kind and a topic, and most other fields too, with `context` for identifiers, timestamps and notes on the collection that no reviewer judges.
+- A list item without a field the collector counts from fails that list's read with `invalid_response`, so the values it feeds are left out with a gap instead of counted from a default. The fields are a user's `state`, `account_locked` and `enable_user_portal_multifactor`, and when the user has an `mfaEnrollment`, its `totpStatus`, `webAuthnStatus` and `pushStatus`; an application's SSO `type` when it has an `sso` object; an administrator's `enableMultiFactor` and `totpEnrolled`; a system's `_id`, `active` and `os`; a policy's `type` and `disabled`, the `required` flag of its MFA obligation, each allowed factor's `type`, and a value for each of its conditions; a System Insights row's `system_id` and `collection_time`; and a Directory Insights event's `event_type`. Since the users list is the sign-in, a user without one of these fails the run. Every gap from a field JumpCloud left out, or from a list that held fewer rows than JumpCloud reported, now names the call. When a device's reading lacks a field, the partial gap covers the control's whole summary and `metric_coverage` entry, since the device counts move with it, and a systems list read in part also puts a partial gap on the endpoint file's `scope` and `devices` from the audit level.
+
 ## v0.2.4
 
 - The collector is built on epack v0.12.2.

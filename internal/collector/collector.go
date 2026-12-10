@@ -25,12 +25,12 @@ func (c *Collector) Collect(ctx context.Context, level componentsdk.Level) (*Org
 	details := c.selected(detailedPath)
 
 	stepCtx, step := componentsdk.StartStep(ctx, "users", "Fetching users")
-	users, serverUserTotal, err := c.client.ListSystemUsers(stepCtx)
+	users, serverUserTotal, userAnswer, err := c.client.ListSystemUsers(stepCtx)
 	step.End()
 	if err != nil {
 		return nil, fmt.Errorf("listing users: %w", err)
 	}
-	userShortfall := listShortfall(jumpcloud.OpListSystemUsers, len(users), serverUserTotal)
+	userShortfall := listShortfall(userAnswer, jumpcloud.OpListSystemUsers, len(users), serverUserTotal)
 
 	posture := &OrgPosture{
 		SchemaVersion:    SchemaVersion,
@@ -85,14 +85,14 @@ func (c *Collector) Collect(ctx context.Context, level componentsdk.Level) (*Org
 	}
 
 	stepCtx, step = componentsdk.StartStep(ctx, "applications", "Fetching applications")
-	apps, serverAppTotal, appErr := c.client.ListApplications(stepCtx)
+	apps, serverAppTotal, appAnswer, appErr := c.client.ListApplications(stepCtx)
 	step.End()
 	var appShortfall error
 	if appErr != nil {
 		recordSurfaceError(diag, "applications", appErr)
 		gaps.notCollected(appErr, detailed("/apps"))
 	} else {
-		appShortfall = listShortfall(jumpcloud.OpListApplications, len(apps), serverAppTotal)
+		appShortfall = listShortfall(appAnswer, jumpcloud.OpListApplications, len(apps), serverAppTotal)
 		posture.Apps = computeAppMetrics(apps, appShortfall != nil)
 		if appShortfall != nil {
 			gaps.partial(serverAppTotal-len(apps), appShortfall, detailed("/apps"))
@@ -100,7 +100,7 @@ func (c *Collector) Collect(ctx context.Context, level componentsdk.Level) (*Org
 	}
 
 	stepCtx, step = componentsdk.StartStep(ctx, "administrators", "Fetching administrators")
-	admins, serverAdminTotal, adminErr := c.client.ListAdministrators(stepCtx)
+	admins, serverAdminTotal, adminAnswer, adminErr := c.client.ListAdministrators(stepCtx)
 	step.End()
 	if !audit {
 		posture.orgDomain = orgEmailDomain(users, admins)
@@ -109,7 +109,7 @@ func (c *Collector) Collect(ctx context.Context, level componentsdk.Level) (*Org
 		recordSurfaceError(diag, "administrators", adminErr)
 		gaps.notCollected(adminErr, detailed("/admins"))
 	} else {
-		adminShortfall := listShortfall(jumpcloud.OpListAdministrators, len(admins), serverAdminTotal)
+		adminShortfall := listShortfall(adminAnswer, jumpcloud.OpListAdministrators, len(admins), serverAdminTotal)
 		posture.Admins = computeAdminMetrics(admins, adminShortfall != nil)
 		if adminShortfall != nil {
 			gaps.partial(serverAdminTotal-len(admins), adminShortfall, detailed("/admins"))
@@ -139,7 +139,7 @@ func (c *Collector) Collect(ctx context.Context, level componentsdk.Level) (*Org
 	}
 
 	stepCtx, step = componentsdk.StartStep(ctx, "devices", "Fetching systems")
-	systems, serverSysTotal, sysErr := c.client.ListSystems(stepCtx)
+	systems, serverSysTotal, sysAnswer, sysErr := c.client.ListSystems(stepCtx)
 	var endpointIn *endpointInputs
 	var sysShortfall error
 	var sysUnmeasured int
@@ -148,7 +148,7 @@ func (c *Collector) Collect(ctx context.Context, level componentsdk.Level) (*Org
 		gaps.notCollected(sysErr, detailed("/devices"), detailed("/device_controls"), endpoint(""))
 	} else {
 		distinct, _ := reconcileSystems(systems, now)
-		sysShortfall = systemsShortfall(len(systems), len(distinct), serverSysTotal)
+		sysShortfall = systemsShortfall(sysAnswer, len(systems), len(distinct), serverSysTotal)
 		sysUnmeasured = serverSysTotal - len(distinct)
 		posture.Devices = computeDeviceMetrics(distinct, sysShortfall != nil)
 		if sysShortfall != nil {
@@ -157,6 +157,7 @@ func (c *Collector) Collect(ctx context.Context, level componentsdk.Level) (*Org
 		endpointIn = &endpointInputs{
 			systems:     systems,
 			serverTotal: serverSysTotal,
+			answer:      sysAnswer,
 			level:       level,
 			now:         now,
 			maxAge:      c.cfg.maxObservationAge(),
@@ -289,6 +290,9 @@ func recordEndpointGaps(gaps *gapLog, ep *EndpointPosture, posture *OrgPosture, 
 			gaps.partial(unmeasured, sysShortfall, detailed(m.summary))
 		}
 		gaps.partial(unmeasured, sysShortfall, endpoint("/fleet"))
+		if audit {
+			gaps.partial(unmeasured, sysShortfall, endpoint("/scope"), endpoint("/devices"))
+		}
 		if ep.Scope.DiscoveryComplete == nil {
 			gaps.notCollected(sysShortfall, detailed("/device_controls/discovery_complete"))
 		}
@@ -298,7 +302,7 @@ func recordEndpointGaps(gaps *gapLog, ep *EndpointPosture, posture *OrgPosture, 
 		if u := ep.unread[m.control]; len(u.devices) > 0 {
 			gaps.partial(len(u.devices), u.first, detailed(m.summary))
 		} else if u := ep.missing[m.control]; len(u.devices) > 0 && ep.discovered() {
-			gaps.partial(len(u.devices), u.first, detailed(m.summary+"/passing_pct"))
+			gaps.partial(len(u.devices), u.first, detailed(m.summary))
 		}
 	}
 
@@ -349,6 +353,13 @@ func recordEndpointGaps(gaps *gapLog, ep *EndpointPosture, posture *OrgPosture, 
 	for _, m := range measuredMetrics {
 		gaps.mirror(m.summary+"/passing_pct", endpoint(m.pointer))
 		if !audit {
+			continue
+		}
+		// A device missing a field leaves the counts written under a
+		// partial gap on the summary, which a count copied one by one
+		// would carry as a rollup left out.
+		if len(ep.missing[m.control].devices) > 0 {
+			gaps.mirror(m.summary, endpoint("/metric_coverage/"+m.path))
 			continue
 		}
 		for _, count := range coverageCounts {
@@ -546,6 +557,9 @@ func computeAdminMetrics(admins []jumpcloud.Administrator, partial bool) *AdminM
 			m.MFARequiredCount++
 		}
 		if a.RoleName == "" {
+			if m.noRole == 0 {
+				m.noRoleAnswer = a.Answer
+			}
 			m.noRole++
 			continue
 		}
@@ -569,9 +583,9 @@ func computeAdminMetrics(admins []jumpcloud.Administrator, partial bool) *AdminM
 // noRoleError is the error for the administrators JumpCloud listed with
 // no roleName.
 func noRoleError(m *AdminMetrics) error {
-	return componentsdk.CodeError(componentsdk.CodeInvalidResponse, fmt.Errorf(
+	return m.noRoleAnswer.Wrap(componentsdk.CodeError(componentsdk.CodeInvalidResponse, fmt.Errorf(
 		"%s: no roleName for %d of the %d administrators who are not suspended",
-		jumpcloud.OpListAdministrators, m.noRole, m.TotalAdmins))
+		jumpcloud.OpListAdministrators, m.noRole, m.TotalAdmins)))
 }
 
 // isPrivileged reports whether an administrator with roleName can change

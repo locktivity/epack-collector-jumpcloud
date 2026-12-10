@@ -17,13 +17,17 @@
       "type": "string",
       "const": "1.0.0",
       "x-epack-label": "Schema version",
-      "x-epack-summary": "Identifies the output format version."
+      "x-epack-summary": "Identifies the output format version.",
+      "x-epack-kind": "identifier",
+      "x-epack-topic": "context"
     },
     "collected_at": {
       "type": "string",
       "format": "date-time",
       "x-epack-label": "Collected at",
-      "x-epack-summary": "When the collection ran."
+      "x-epack-summary": "When the collection ran.",
+      "x-epack-kind": "date",
+      "x-epack-topic": "context"
     },
     "collected_at_level": {
       "enum": [
@@ -32,14 +36,18 @@
         "internal"
       ],
       "x-epack-label": "Collection level",
-      "x-epack-summary": "The detail level this artifact was collected at, which is trust, audit, or internal."
+      "x-epack-summary": "The detail level this artifact was collected at, which is trust, audit, or internal.",
+      "x-epack-kind": "enum",
+      "x-epack-topic": "context"
     },
     "org_id": {
       "type": "string",
       "x-epack-level": "audit",
       "description": "The organization's ID from /api/organizations, written from the audit level. Left out, with a gap, when the organization list could not be read, as for a service account",
       "x-epack-label": "Organization ID",
-      "x-epack-summary": "The JumpCloud organization this collection covers."
+      "x-epack-summary": "The JumpCloud organization this collection covers.",
+      "x-epack-kind": "identifier",
+      "x-epack-topic": "context"
     },
     "org_name": {
       "type": "string",
@@ -68,7 +76,10 @@
           "description": "Directory users listed",
           "x-epack-label": "Total users",
           "x-epack-summary": "Total directory users.",
-          "x-epack-method": "Counts the users /api/systemusers lists, every page included."
+          "x-epack-method": "Counts the users /api/systemusers lists, every page included.",
+          "x-epack-kind": "count",
+          "x-epack-topic": "identity_access",
+          "x-epack-source": "https://docs.jumpcloud.com/api/1.0/index.html"
         },
         "active": {
           "type": "integer",
@@ -76,7 +87,10 @@
           "description": "Users whose state is ACTIVATED",
           "x-epack-label": "Active users",
           "x-epack-summary": "Users in the ACTIVATED state.",
-          "x-epack-method": "Counts the listed users whose state is ACTIVATED."
+          "x-epack-method": "Counts the listed users whose state is ACTIVATED.",
+          "x-epack-kind": "count",
+          "x-epack-topic": "identity_access",
+          "x-epack-source": "https://docs.jumpcloud.com/api/1.0/index.html"
         },
         "staged": {
           "type": "integer",
@@ -84,7 +98,10 @@
           "description": "Users whose state is STAGED",
           "x-epack-label": "Staged users",
           "x-epack-summary": "Users in the STAGED state (not yet activated).",
-          "x-epack-method": "Counts the listed users whose state is STAGED."
+          "x-epack-method": "Counts the listed users whose state is STAGED.",
+          "x-epack-kind": "count",
+          "x-epack-topic": "context",
+          "x-epack-source": "https://docs.jumpcloud.com/api/1.0/index.html"
         },
         "suspended": {
           "type": "integer",
@@ -92,7 +109,10 @@
           "description": "Users whose state is SUSPENDED",
           "x-epack-label": "Suspended users",
           "x-epack-summary": "Users in the SUSPENDED state.",
-          "x-epack-method": "Counts the listed users whose state is SUSPENDED."
+          "x-epack-method": "Counts the listed users whose state is SUSPENDED.",
+          "x-epack-kind": "count",
+          "x-epack-topic": "identity_access",
+          "x-epack-source": "https://docs.jumpcloud.com/api/1.0/index.html"
         },
         "locked": {
           "type": "integer",
@@ -100,16 +120,26 @@
           "description": "Users whose account is locked, in any state",
           "x-epack-label": "Locked users",
           "x-epack-summary": "Users whose account is currently locked.",
-          "x-epack-method": "Counts the listed users whose account_locked flag is true."
+          "x-epack-method": "Counts the listed users whose account_locked flag is true.",
+          "x-epack-kind": "count",
+          "x-epack-topic": "identity_access",
+          "x-epack-source": "https://docs.jumpcloud.com/api/1.0/index.html"
         },
         "partial": {
           "type": "boolean",
           "description": "True when fewer users were read than the totalCount JumpCloud reports. Left out when every one was read.",
           "x-epack-label": "User list incomplete",
           "x-epack-summary": "True when fewer users were fetched than JumpCloud reported, so user counts and MFA percentages cover only part of the directory.",
-          "x-epack-method": "Compares the users read from /api/systemusers with the totalCount JumpCloud reports, and is true when fewer were read."
+          "x-epack-method": "Compares the users read from /api/systemusers with the totalCount JumpCloud reports, and is true when fewer were read.",
+          "x-epack-kind": "status",
+          "x-epack-topic": "context",
+          "x-epack-source": "https://docs.jumpcloud.com/api/1.0/index.html",
+          "x-epack-on": "Incomplete",
+          "x-epack-off": "Complete"
         }
-      }
+      },
+      "x-epack-topic": "identity_access",
+      "x-epack-source": "https://docs.jumpcloud.com/api/1.0/index.html"
     },
     "authentication": {
       "type": "object",
@@ -137,7 +167,10 @@
           "x-epack-label": "MFA coverage",
           "x-epack-summary": "Percentage of active users with any MFA method enrolled.",
           "x-epack-method": "Divides the active users with an enrolled MFA method by all active users. A user with no mfaEnrollment record counts when totp_enabled is true.",
-          "x-epack-null": "No user is active."
+          "x-epack-null": "No user is active.",
+          "x-epack-kind": "percent",
+          "x-epack-topic": "identity_access",
+          "x-epack-source": "https://docs.jumpcloud.com/api/1.0/index.html"
         },
         "totp_enrolled_pct": {
           "type": [
@@ -150,7 +183,10 @@
           "x-epack-label": "TOTP enrolled",
           "x-epack-summary": "Percentage of active users with TOTP authenticator enrolled.",
           "x-epack-method": "Divides the active users whose mfaEnrollment TOTP status is ENROLLED by all active users. A user with no mfaEnrollment record counts when totp_enabled is true.",
-          "x-epack-null": "No user is active."
+          "x-epack-null": "No user is active.",
+          "x-epack-kind": "percent",
+          "x-epack-topic": "identity_access",
+          "x-epack-source": "https://docs.jumpcloud.com/api/1.0/index.html"
         },
         "webauthn_enrolled_pct": {
           "type": [
@@ -163,7 +199,10 @@
           "x-epack-label": "WebAuthn/FIDO2 enrolled",
           "x-epack-summary": "Percentage of active users with a phishing-resistant WebAuthn or FIDO2 key enrolled.",
           "x-epack-method": "Divides the active users whose mfaEnrollment WebAuthn status is ENROLLED by all active users.",
-          "x-epack-null": "No user is active."
+          "x-epack-null": "No user is active.",
+          "x-epack-kind": "percent",
+          "x-epack-topic": "identity_access",
+          "x-epack-source": "https://docs.jumpcloud.com/api/1.0/index.html"
         },
         "push_enrolled_pct": {
           "type": [
@@ -176,7 +215,10 @@
           "x-epack-label": "Push MFA enrolled",
           "x-epack-summary": "Percentage of active users with push-based MFA enrolled.",
           "x-epack-method": "Divides the active users whose mfaEnrollment push status is ENROLLED by all active users.",
-          "x-epack-null": "No user is active."
+          "x-epack-null": "No user is active.",
+          "x-epack-kind": "percent",
+          "x-epack-topic": "identity_access",
+          "x-epack-source": "https://docs.jumpcloud.com/api/1.0/index.html"
         },
         "mfa_not_enrolled_count": {
           "type": "integer",
@@ -184,7 +226,10 @@
           "description": "Active users with no MFA method enrolled",
           "x-epack-label": "Without MFA",
           "x-epack-summary": "Count of active users with no MFA method enrolled.",
-          "x-epack-method": "Counts the active users with no enrolled MFA method."
+          "x-epack-method": "Counts the active users with no enrolled MFA method.",
+          "x-epack-kind": "count",
+          "x-epack-topic": "identity_access",
+          "x-epack-source": "https://docs.jumpcloud.com/api/1.0/index.html"
         },
         "portal_mfa_required_count": {
           "type": "integer",
@@ -192,9 +237,14 @@
           "description": "Active users whose account requires MFA for the User Portal",
           "x-epack-label": "User Portal MFA required",
           "x-epack-summary": "Active users whose account requires MFA to sign in to the JumpCloud User Portal. A requirement does not show which factor they enrolled.",
-          "x-epack-method": "Counts the active users whose enable_user_portal_multifactor flag is true."
+          "x-epack-method": "Counts the active users whose enable_user_portal_multifactor flag is true.",
+          "x-epack-kind": "count",
+          "x-epack-topic": "identity_access",
+          "x-epack-source": "https://docs.jumpcloud.com/api/1.0/index.html"
         }
-      }
+      },
+      "x-epack-topic": "identity_access",
+      "x-epack-source": "https://docs.jumpcloud.com/api/1.0/index.html"
     },
     "admins": {
       "type": "object",
@@ -216,7 +266,10 @@
           "description": "Admin Portal administrators listed who are not suspended",
           "x-epack-label": "Total administrators",
           "x-epack-summary": "Number of JumpCloud admin portal administrators who are not suspended.",
-          "x-epack-method": "Counts the administrators /api/users lists whose suspended flag is false, every page included."
+          "x-epack-method": "Counts the administrators /api/users lists whose suspended flag is false, every page included.",
+          "x-epack-kind": "count",
+          "x-epack-topic": "identity_access",
+          "x-epack-source": "https://docs.jumpcloud.com/api/1.0/index.html"
         },
         "super_admin_count": {
           "type": [
@@ -227,7 +280,10 @@
           "description": "Administrators with the Administrator With Billing role who are not suspended. Null, with a partial gap, when an administrator who is not suspended has no roleName, since that administrator could hold the role",
           "x-epack-label": "Billing administrators",
           "x-epack-summary": "Administrators with the Administrator With Billing role, the highest JumpCloud privilege. Suspended administrators are not counted.",
-          "x-epack-method": "Counts the administrators who are not suspended and whose roleName is Administrator With Billing. It is null when one of them has no roleName."
+          "x-epack-method": "Counts the administrators who are not suspended and whose roleName is Administrator With Billing. It is null when one of them has no roleName.",
+          "x-epack-kind": "count",
+          "x-epack-topic": "identity_access",
+          "x-epack-source": "https://docs.jumpcloud.com/api/1.0/index.html"
         },
         "totp_enrolled_count": {
           "type": "integer",
@@ -235,7 +291,10 @@
           "description": "Administrators who are not suspended and have TOTP enrolled. JumpCloud reports no other administrator factor",
           "x-epack-label": "Admins with TOTP",
           "x-epack-summary": "Administrators who are not suspended and have an authenticator app (TOTP) enrolled. Other factors, such as security keys, are not reported by JumpCloud.",
-          "x-epack-method": "Counts the administrators who are not suspended and whose totpEnrolled flag is true."
+          "x-epack-method": "Counts the administrators who are not suspended and whose totpEnrolled flag is true.",
+          "x-epack-kind": "count",
+          "x-epack-topic": "identity_access",
+          "x-epack-source": "https://docs.jumpcloud.com/api/1.0/index.html"
         },
         "totp_enrolled_pct": {
           "type": [
@@ -249,7 +308,10 @@
           "x-epack-summary": "Share of administrators with an authenticator app (TOTP) enrolled, among those who are not suspended. Admins without it may still use another factor.",
           "x-epack-method": "Divides the administrators with TOTP enrolled by all administrators who are not suspended.",
           "x-epack-numerator": "totp_enrolled_count",
-          "x-epack-denominator": "total_admins"
+          "x-epack-denominator": "total_admins",
+          "x-epack-kind": "percent",
+          "x-epack-topic": "identity_access",
+          "x-epack-source": "https://docs.jumpcloud.com/api/1.0/index.html"
         },
         "mfa_required_count": {
           "type": "integer",
@@ -257,16 +319,26 @@
           "description": "Administrators who are not suspended and whose account requires MFA at sign-in",
           "x-epack-label": "Admins required to use MFA",
           "x-epack-summary": "Administrators who are not suspended and whose account requires MFA at sign-in. A requirement does not show which factor they enrolled.",
-          "x-epack-method": "Counts the administrators who are not suspended and whose enableMultiFactor flag is true."
+          "x-epack-method": "Counts the administrators who are not suspended and whose enableMultiFactor flag is true.",
+          "x-epack-kind": "count",
+          "x-epack-topic": "identity_access",
+          "x-epack-source": "https://docs.jumpcloud.com/api/1.0/index.html"
         },
         "partial": {
           "type": "boolean",
           "description": "True when fewer administrators were read than the totalCount JumpCloud reports. Left out when every one was read.",
           "x-epack-label": "Administrator list incomplete",
           "x-epack-summary": "True when fewer administrators were fetched than JumpCloud reported, so administrator counts cover only part of the list.",
-          "x-epack-method": "Compares the administrators read from /api/users with the totalCount JumpCloud reports, and is true when fewer were read."
+          "x-epack-method": "Compares the administrators read from /api/users with the totalCount JumpCloud reports, and is true when fewer were read.",
+          "x-epack-kind": "status",
+          "x-epack-topic": "context",
+          "x-epack-source": "https://docs.jumpcloud.com/api/1.0/index.html",
+          "x-epack-on": "Incomplete",
+          "x-epack-off": "Complete"
         }
-      }
+      },
+      "x-epack-topic": "identity_access",
+      "x-epack-source": "https://docs.jumpcloud.com/api/1.0/index.html"
     },
     "apps": {
       "type": "object",
@@ -286,7 +358,10 @@
           "description": "Applications listed, with or without an SSO type",
           "x-epack-label": "Total applications",
           "x-epack-summary": "Applications in JumpCloud's application list, with or without SSO set up.",
-          "x-epack-method": "Counts the applications /api/applications lists, every page included."
+          "x-epack-method": "Counts the applications /api/applications lists, every page included.",
+          "x-epack-kind": "count",
+          "x-epack-topic": "identity_access",
+          "x-epack-source": "https://docs.jumpcloud.com/api/1.0/index.html"
         },
         "sso_enabled_apps": {
           "type": "integer",
@@ -294,7 +369,10 @@
           "description": "Applications with an SSO type set",
           "x-epack-label": "SSO-enabled apps",
           "x-epack-summary": "Applications with an SSO type set up.",
-          "x-epack-method": "Counts the applications that have an SSO type set."
+          "x-epack-method": "Counts the applications that have an SSO type set.",
+          "x-epack-kind": "count",
+          "x-epack-topic": "identity_access",
+          "x-epack-source": "https://docs.jumpcloud.com/api/1.0/index.html"
         },
         "sso_coverage_pct": {
           "type": [
@@ -308,16 +386,26 @@
           "x-epack-summary": "Percentage of applications with an SSO type set up.",
           "x-epack-method": "Divides the applications with an SSO type by all applications.",
           "x-epack-numerator": "sso_enabled_apps",
-          "x-epack-denominator": "total_apps"
+          "x-epack-denominator": "total_apps",
+          "x-epack-kind": "percent",
+          "x-epack-topic": "identity_access",
+          "x-epack-source": "https://docs.jumpcloud.com/api/1.0/index.html"
         },
         "partial": {
           "type": "boolean",
           "description": "True when fewer applications were read than the totalCount JumpCloud reports. Left out when every one was read.",
           "x-epack-label": "Application list incomplete",
           "x-epack-summary": "True when fewer applications were fetched than JumpCloud reported, so application counts and SSO coverage cover only part of the list.",
-          "x-epack-method": "Compares the applications read from /api/applications with the totalCount JumpCloud reports, and is true when fewer were read."
+          "x-epack-method": "Compares the applications read from /api/applications with the totalCount JumpCloud reports, and is true when fewer were read.",
+          "x-epack-kind": "status",
+          "x-epack-topic": "context",
+          "x-epack-source": "https://docs.jumpcloud.com/api/1.0/index.html",
+          "x-epack-on": "Incomplete",
+          "x-epack-off": "Complete"
         }
-      }
+      },
+      "x-epack-topic": "identity_access",
+      "x-epack-source": "https://docs.jumpcloud.com/api/1.0/index.html"
     },
     "policies": {
       "type": "object",
@@ -339,7 +427,10 @@
           "description": "Authentication policies listed, enabled or not",
           "x-epack-label": "Total policies",
           "x-epack-summary": "Total authentication policies configured.",
-          "x-epack-method": "Counts the authentication policies /api/v2/authn/policies lists, enabled or not."
+          "x-epack-method": "Counts the authentication policies /api/v2/authn/policies lists, enabled or not.",
+          "x-epack-kind": "count",
+          "x-epack-topic": "identity_access",
+          "x-epack-source": "https://jumpcloud.com/support/get-started-conditional-access-policies"
         },
         "mfa_required_policies": {
           "type": "integer",
@@ -347,30 +438,50 @@
           "description": "Enabled policies that require MFA",
           "x-epack-label": "MFA-required policies",
           "x-epack-summary": "Enabled policies that require MFA.",
-          "x-epack-method": "Counts the enabled policies whose effect requires MFA."
+          "x-epack-method": "Counts the enabled policies whose effect requires MFA.",
+          "x-epack-kind": "count",
+          "x-epack-topic": "identity_access",
+          "x-epack-source": "https://jumpcloud.com/support/get-started-conditional-access-policies"
         },
         "has_mfa_required_policy": {
           "type": "boolean",
           "description": "Whether any enabled policy requires MFA. It does not show which users or sign-ins the policy covers",
           "x-epack-label": "MFA policy configured",
           "x-epack-summary": "Whether at least one enabled policy requires MFA. The policy may cover only some users or sign-ins.",
-          "x-epack-method": "Checks whether any enabled policy's effect requires MFA."
+          "x-epack-method": "Checks whether any enabled policy's effect requires MFA.",
+          "x-epack-kind": "status",
+          "x-epack-topic": "identity_access",
+          "x-epack-source": "https://jumpcloud.com/support/get-started-conditional-access-policies",
+          "x-epack-on": "Configured",
+          "x-epack-off": "Not configured"
         },
         "has_device_managed_condition": {
           "type": "boolean",
           "description": "Whether any enabled policy has a managed-device condition",
           "x-epack-label": "Managed-device condition configured",
           "x-epack-summary": "Whether at least one enabled policy has a managed-device condition. The condition may apply to only some sign-ins.",
-          "x-epack-method": "Checks whether any enabled policy has a deviceManaged condition anywhere in its condition tree."
+          "x-epack-method": "Checks whether any enabled policy has a deviceManaged condition anywhere in its condition tree.",
+          "x-epack-kind": "status",
+          "x-epack-topic": "identity_access",
+          "x-epack-source": "https://jumpcloud.com/support/get-started-conditional-access-policies",
+          "x-epack-on": "Configured",
+          "x-epack-off": "Not configured"
         },
         "has_phishing_resistant_admin_policy": {
           "type": "boolean",
           "description": "Whether an enabled Admin Portal policy requires MFA and allows only WebAuthn or FIDO2 factors",
           "x-epack-label": "Phishing-resistant admin policy configured",
           "x-epack-summary": "Whether an enabled Admin Portal policy requires MFA and allows only WebAuthn or FIDO2 keys. The policy may cover only some administrators.",
-          "x-epack-method": "Checks whether an enabled admin_portal policy requires MFA and lists only WEBAUTHN or FIDO2 factors."
+          "x-epack-method": "Checks whether an enabled admin_portal policy requires MFA and lists only WEBAUTHN or FIDO2 factors.",
+          "x-epack-kind": "status",
+          "x-epack-topic": "identity_access",
+          "x-epack-source": "https://jumpcloud.com/support/get-started-conditional-access-policies",
+          "x-epack-on": "Configured",
+          "x-epack-off": "Not configured"
         }
-      }
+      },
+      "x-epack-topic": "identity_access",
+      "x-epack-source": "https://jumpcloud.com/support/get-started-conditional-access-policies"
     },
     "devices": {
       "type": "object",
@@ -391,7 +502,10 @@
           "description": "Distinct systems listed, one per device ID",
           "x-epack-label": "Total systems",
           "x-epack-summary": "Managed systems, counted once per device ID.",
-          "x-epack-method": "Counts the distinct device IDs /api/systems lists, every page included."
+          "x-epack-method": "Counts the distinct device IDs /api/systems lists, every page included.",
+          "x-epack-kind": "count",
+          "x-epack-topic": "vulnerability_management",
+          "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
         },
         "active_systems": {
           "type": "integer",
@@ -399,7 +513,10 @@
           "description": "Systems whose active flag is true",
           "x-epack-label": "Active systems",
           "x-epack-summary": "Systems that are currently active.",
-          "x-epack-method": "Counts the listed systems whose active flag is true. A system listed more than once counts once."
+          "x-epack-method": "Counts the listed systems whose active flag is true. A system listed more than once counts once.",
+          "x-epack-kind": "count",
+          "x-epack-topic": "vulnerability_management",
+          "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
         },
         "mdm_enrolled": {
           "type": "integer",
@@ -407,7 +524,10 @@
           "description": "Systems with evidence of MDM enrollment",
           "x-epack-label": "MDM enrolled",
           "x-epack-summary": "Systems with evidence of MDM enrollment, through JumpCloud or another MDM.",
-          "x-epack-method": "Counts the listed systems with an internal or external MDM vendor, or with an MDM device ID. A system listed more than once counts once."
+          "x-epack-method": "Counts the listed systems with an internal or external MDM vendor, or with an MDM device ID. A system listed more than once counts once.",
+          "x-epack-kind": "count",
+          "x-epack-topic": "vulnerability_management",
+          "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
         },
         "os_breakdown": {
           "type": "object",
@@ -420,17 +540,27 @@
             "description": "Systems with this operating system",
             "x-epack-label": "Systems with this OS",
             "x-epack-summary": "Systems whose operating system falls under this name.",
-            "x-epack-method": "Counts the listed systems by OS name, grouped into macOS, Windows, and Linux where the name matches. A system listed more than once counts once."
-          }
+            "x-epack-method": "Counts the listed systems by OS name, grouped into macOS, Windows, and Linux where the name matches. A system listed more than once counts once.",
+            "x-epack-kind": "count"
+          },
+          "x-epack-topic": "vulnerability_management",
+          "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
         },
         "partial": {
           "type": "boolean",
           "description": "True when fewer distinct systems were read than the totalCount JumpCloud reports. Left out when every one was read.",
           "x-epack-label": "Device list incomplete",
           "x-epack-summary": "True when fewer distinct devices were fetched than JumpCloud reported, so device counts cover only part of the fleet.",
-          "x-epack-method": "Compares the distinct device IDs read from /api/systems with the totalCount JumpCloud reports, and is true when fewer were read."
+          "x-epack-method": "Compares the distinct device IDs read from /api/systems with the totalCount JumpCloud reports, and is true when fewer were read.",
+          "x-epack-kind": "status",
+          "x-epack-topic": "context",
+          "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html",
+          "x-epack-on": "Incomplete",
+          "x-epack-off": "Complete"
         }
-      }
+      },
+      "x-epack-topic": "vulnerability_management",
+      "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
     },
     "device_controls": {
       "type": "object",
@@ -448,7 +578,12 @@
           "description": "Whether every device JumpCloud reports was listed. When false or null, the control summaries are left out. Null when the systems list leaves it unknown",
           "x-epack-label": "All devices found",
           "x-epack-summary": "Whether every device JumpCloud reported was fetched. When incomplete or unknown, the per-control figures are left out.",
-          "x-epack-method": "Checks that the distinct device IDs listed number at least the totalCount JumpCloud reports for /api/systems. A list the collector's row limit stopped gives false, and a list that ends early or repeats a device gives null."
+          "x-epack-method": "Checks that the distinct device IDs listed number at least the totalCount JumpCloud reports for /api/systems. A list the collector's row limit stopped gives false, and a list that ends early or repeats a device gives null.",
+          "x-epack-kind": "status",
+          "x-epack-topic": "context",
+          "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html",
+          "x-epack-on": "Complete",
+          "x-epack-off": "Incomplete"
         },
         "max_observation_age_seconds": {
           "type": "integer",
@@ -456,7 +591,10 @@
           "description": "How old, in seconds, a device reading may be and still count",
           "x-epack-label": "Maximum reading age",
           "x-epack-summary": "How old, in seconds, a device reading may be and still count. Older readings count as unknown.",
-          "x-epack-method": "Takes the max_observation_age_hours config value in seconds, which is 604800 by default."
+          "x-epack-method": "Takes the max_observation_age_hours config value in seconds, which is 604800 by default.",
+          "x-epack-kind": "count",
+          "x-epack-topic": "context",
+          "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
         },
         "disk_encryption": {
           "type": "object",
@@ -483,7 +621,10 @@
               "x-epack-label": "Disk encryption share",
               "x-epack-summary": "Share of evaluated devices with full-disk encryption on. On Windows, every BitLocker volume must be fully encrypted with protection on, and devices with no usable reading are left out of the share.",
               "x-epack-method": "Divides the devices whose disk encryption reading passed by the devices whose reading passed or failed. Windows readings come from System Insights bitlocker_info, and other systems' readings from the agent's fde.active flag.",
-              "x-epack-null": "No device's reading passed or failed."
+              "x-epack-null": "No device's reading passed or failed.",
+              "x-epack-kind": "percent",
+              "x-epack-topic": "data_protection",
+              "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
             },
             "passing_devices_count": {
               "type": "integer",
@@ -491,7 +632,10 @@
               "description": "Devices whose disk encryption reading passed",
               "x-epack-label": "Passing devices",
               "x-epack-summary": "Devices with a current reading that passes.",
-              "x-epack-method": "Counts the devices whose disk encryption reading passed."
+              "x-epack-method": "Counts the devices whose disk encryption reading passed.",
+              "x-epack-kind": "count",
+              "x-epack-topic": "data_protection",
+              "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
             },
             "failing_devices_count": {
               "type": "integer",
@@ -499,8 +643,11 @@
               "description": "Devices whose disk encryption reading failed",
               "x-epack-label": "Failing devices",
               "x-epack-summary": "Devices with a current reading that fails.",
-              "x-epack-goal": "lower",
-              "x-epack-method": "Counts the devices whose disk encryption reading failed."
+              "x-epack-goal": "zero",
+              "x-epack-method": "Counts the devices whose disk encryption reading failed.",
+              "x-epack-kind": "count",
+              "x-epack-topic": "data_protection",
+              "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
             },
             "unknown_devices_count": {
               "type": "integer",
@@ -508,8 +655,11 @@
               "description": "Devices with no usable disk encryption reading",
               "x-epack-label": "Devices without a reading",
               "x-epack-summary": "Devices with no usable reading, such as one that is stale, missing, or conflicting. They count as neither passing nor failing.",
-              "x-epack-goal": "lower",
-              "x-epack-method": "Counts the devices with no usable disk encryption reading, such as one that is stale, missing, or unrecognized."
+              "x-epack-goal": "zero",
+              "x-epack-method": "Counts the devices with no usable disk encryption reading, such as one that is stale, missing, or unrecognized.",
+              "x-epack-kind": "count",
+              "x-epack-topic": "data_protection",
+              "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
             },
             "not_applicable_devices_count": {
               "type": "integer",
@@ -517,9 +667,14 @@
               "description": "Devices the disk encryption control does not apply to",
               "x-epack-label": "Not applicable",
               "x-epack-summary": "Devices this control does not apply to.",
-              "x-epack-method": "Counts the devices the disk encryption control does not apply to."
+              "x-epack-method": "Counts the devices the disk encryption control does not apply to.",
+              "x-epack-kind": "count",
+              "x-epack-topic": "context",
+              "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
             }
-          }
+          },
+          "x-epack-topic": "data_protection",
+          "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
         },
         "firewall": {
           "type": "object",
@@ -546,7 +701,10 @@
               "x-epack-label": "Firewall share",
               "x-epack-summary": "Share of evaluated devices with the host firewall turned on. Devices with no usable reading are left out of the share and counted as unknown.",
               "x-epack-method": "Divides the devices whose firewall reading passed by the devices whose reading passed or failed. macOS readings come from System Insights alf, and Windows readings from windows_security_center.",
-              "x-epack-null": "No device's reading passed or failed."
+              "x-epack-null": "No device's reading passed or failed.",
+              "x-epack-kind": "percent",
+              "x-epack-topic": "network_security",
+              "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
             },
             "passing_devices_count": {
               "type": "integer",
@@ -554,7 +712,10 @@
               "description": "Devices whose firewall reading passed",
               "x-epack-label": "Passing devices",
               "x-epack-summary": "Devices with a current reading that passes.",
-              "x-epack-method": "Counts the devices whose firewall reading passed."
+              "x-epack-method": "Counts the devices whose firewall reading passed.",
+              "x-epack-kind": "count",
+              "x-epack-topic": "network_security",
+              "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
             },
             "failing_devices_count": {
               "type": "integer",
@@ -562,8 +723,11 @@
               "description": "Devices whose firewall reading failed",
               "x-epack-label": "Failing devices",
               "x-epack-summary": "Devices with a current reading that fails.",
-              "x-epack-goal": "lower",
-              "x-epack-method": "Counts the devices whose firewall reading failed."
+              "x-epack-goal": "zero",
+              "x-epack-method": "Counts the devices whose firewall reading failed.",
+              "x-epack-kind": "count",
+              "x-epack-topic": "network_security",
+              "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
             },
             "unknown_devices_count": {
               "type": "integer",
@@ -571,8 +735,11 @@
               "description": "Devices with no usable firewall reading",
               "x-epack-label": "Devices without a reading",
               "x-epack-summary": "Devices with no usable reading, such as one that is stale, missing, or conflicting. They count as neither passing nor failing.",
-              "x-epack-goal": "lower",
-              "x-epack-method": "Counts the devices with no usable firewall reading, such as one that is stale, missing, or unrecognized."
+              "x-epack-goal": "zero",
+              "x-epack-method": "Counts the devices with no usable firewall reading, such as one that is stale, missing, or unrecognized.",
+              "x-epack-kind": "count",
+              "x-epack-topic": "network_security",
+              "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
             },
             "not_applicable_devices_count": {
               "type": "integer",
@@ -580,9 +747,14 @@
               "description": "Devices the firewall control does not apply to",
               "x-epack-label": "Not applicable",
               "x-epack-summary": "Devices this control does not apply to.",
-              "x-epack-method": "Counts the devices the firewall control does not apply to."
+              "x-epack-method": "Counts the devices the firewall control does not apply to.",
+              "x-epack-kind": "count",
+              "x-epack-topic": "context",
+              "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
             }
-          }
+          },
+          "x-epack-topic": "network_security",
+          "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
         },
         "antimalware_installed": {
           "type": "object",
@@ -609,7 +781,10 @@
               "x-epack-label": "Antimalware installed share",
               "x-epack-summary": "Share of evaluated Windows devices with an antivirus product registered. Devices with no usable reading are left out of the share and counted as unknown.",
               "x-epack-method": "Divides the devices whose antimalware installed reading passed by the devices whose reading passed or failed. Readings come from System Insights windows_security_products, on Windows only.",
-              "x-epack-null": "No device's reading passed or failed."
+              "x-epack-null": "No device's reading passed or failed.",
+              "x-epack-kind": "percent",
+              "x-epack-topic": "vulnerability_management",
+              "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
             },
             "passing_devices_count": {
               "type": "integer",
@@ -617,7 +792,10 @@
               "description": "Devices whose antimalware installed reading passed",
               "x-epack-label": "Passing devices",
               "x-epack-summary": "Devices with a current reading that passes.",
-              "x-epack-method": "Counts the devices whose antimalware installed reading passed."
+              "x-epack-method": "Counts the devices whose antimalware installed reading passed.",
+              "x-epack-kind": "count",
+              "x-epack-topic": "vulnerability_management",
+              "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
             },
             "failing_devices_count": {
               "type": "integer",
@@ -625,8 +803,11 @@
               "description": "Devices whose antimalware installed reading failed",
               "x-epack-label": "Failing devices",
               "x-epack-summary": "Devices with a current reading that fails.",
-              "x-epack-goal": "lower",
-              "x-epack-method": "Counts the devices whose antimalware installed reading failed."
+              "x-epack-goal": "zero",
+              "x-epack-method": "Counts the devices whose antimalware installed reading failed.",
+              "x-epack-kind": "count",
+              "x-epack-topic": "vulnerability_management",
+              "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
             },
             "unknown_devices_count": {
               "type": "integer",
@@ -634,8 +815,11 @@
               "description": "Devices with no usable antimalware installed reading",
               "x-epack-label": "Devices without a reading",
               "x-epack-summary": "Devices with no usable reading, such as one that is stale, missing, or conflicting. They count as neither passing nor failing.",
-              "x-epack-goal": "lower",
-              "x-epack-method": "Counts the devices with no usable antimalware installed reading, such as one that is stale, missing, or unrecognized."
+              "x-epack-goal": "zero",
+              "x-epack-method": "Counts the devices with no usable antimalware installed reading, such as one that is stale, missing, or unrecognized.",
+              "x-epack-kind": "count",
+              "x-epack-topic": "vulnerability_management",
+              "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
             },
             "not_applicable_devices_count": {
               "type": "integer",
@@ -643,9 +827,14 @@
               "description": "Devices the antimalware installed control does not apply to",
               "x-epack-label": "Not applicable",
               "x-epack-summary": "Devices this control does not apply to.",
-              "x-epack-method": "Counts the devices the antimalware installed control does not apply to."
+              "x-epack-method": "Counts the devices the antimalware installed control does not apply to.",
+              "x-epack-kind": "count",
+              "x-epack-topic": "context",
+              "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
             }
-          }
+          },
+          "x-epack-topic": "vulnerability_management",
+          "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
         },
         "antimalware_healthy": {
           "type": "object",
@@ -672,7 +861,10 @@
               "x-epack-label": "Antimalware healthy share",
               "x-epack-summary": "Share of evaluated Windows devices with antivirus on and signatures current. Devices with no usable reading are left out of the share and counted as unknown.",
               "x-epack-method": "Divides the devices whose antimalware healthy reading passed by the devices whose reading passed or failed. Readings come from System Insights windows_security_products, on Windows only.",
-              "x-epack-null": "No device's reading passed or failed."
+              "x-epack-null": "No device's reading passed or failed.",
+              "x-epack-kind": "percent",
+              "x-epack-topic": "vulnerability_management",
+              "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
             },
             "passing_devices_count": {
               "type": "integer",
@@ -680,7 +872,10 @@
               "description": "Devices whose antimalware healthy reading passed",
               "x-epack-label": "Passing devices",
               "x-epack-summary": "Devices with a current reading that passes.",
-              "x-epack-method": "Counts the devices whose antimalware healthy reading passed."
+              "x-epack-method": "Counts the devices whose antimalware healthy reading passed.",
+              "x-epack-kind": "count",
+              "x-epack-topic": "vulnerability_management",
+              "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
             },
             "failing_devices_count": {
               "type": "integer",
@@ -688,8 +883,11 @@
               "description": "Devices whose antimalware healthy reading failed",
               "x-epack-label": "Failing devices",
               "x-epack-summary": "Devices with a current reading that fails.",
-              "x-epack-goal": "lower",
-              "x-epack-method": "Counts the devices whose antimalware healthy reading failed."
+              "x-epack-goal": "zero",
+              "x-epack-method": "Counts the devices whose antimalware healthy reading failed.",
+              "x-epack-kind": "count",
+              "x-epack-topic": "vulnerability_management",
+              "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
             },
             "unknown_devices_count": {
               "type": "integer",
@@ -697,8 +895,11 @@
               "description": "Devices with no usable antimalware healthy reading",
               "x-epack-label": "Devices without a reading",
               "x-epack-summary": "Devices with no usable reading, such as one that is stale, missing, or conflicting. They count as neither passing nor failing.",
-              "x-epack-goal": "lower",
-              "x-epack-method": "Counts the devices with no usable antimalware healthy reading, such as one that is stale, missing, or unrecognized."
+              "x-epack-goal": "zero",
+              "x-epack-method": "Counts the devices with no usable antimalware healthy reading, such as one that is stale, missing, or unrecognized.",
+              "x-epack-kind": "count",
+              "x-epack-topic": "vulnerability_management",
+              "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
             },
             "not_applicable_devices_count": {
               "type": "integer",
@@ -706,11 +907,18 @@
               "description": "Devices the antimalware healthy control does not apply to",
               "x-epack-label": "Not applicable",
               "x-epack-summary": "Devices this control does not apply to.",
-              "x-epack-method": "Counts the devices the antimalware healthy control does not apply to."
+              "x-epack-method": "Counts the devices the antimalware healthy control does not apply to.",
+              "x-epack-kind": "count",
+              "x-epack-topic": "context",
+              "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
             }
-          }
+          },
+          "x-epack-topic": "vulnerability_management",
+          "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
         }
-      }
+      },
+      "x-epack-topic": "data_protection",
+      "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
     },
     "user_inventory": {
       "type": "object",
@@ -743,67 +951,113 @@
               "username": {
                 "type": "string",
                 "x-epack-label": "Username",
-                "x-epack-summary": "The user's JumpCloud username."
+                "x-epack-summary": "The user's JumpCloud username.",
+                "x-epack-kind": "identifier",
+                "x-epack-topic": "context",
+                "x-epack-source": "https://docs.jumpcloud.com/api/1.0/index.html",
+                "x-epack-personal": true
               },
               "email": {
                 "type": "string",
                 "x-epack-label": "Email",
-                "x-epack-summary": "The user's email address."
+                "x-epack-summary": "The user's email address.",
+                "x-epack-kind": "identifier",
+                "x-epack-topic": "context",
+                "x-epack-source": "https://docs.jumpcloud.com/api/1.0/index.html",
+                "x-epack-personal": true
               },
               "state": {
                 "type": "string",
                 "description": "Account state, such as ACTIVATED, STAGED, or SUSPENDED",
                 "x-epack-label": "State",
-                "x-epack-summary": "Account state, such as ACTIVATED, STAGED, or SUSPENDED."
+                "x-epack-summary": "Account state, such as ACTIVATED, STAGED, or SUSPENDED.",
+                "x-epack-kind": "enum",
+                "x-epack-topic": "identity_access",
+                "x-epack-source": "https://docs.jumpcloud.com/api/1.0/index.html"
               },
               "mfa_enrolled": {
                 "type": "boolean",
                 "description": "Whether the user has any MFA method enrolled",
                 "x-epack-label": "MFA enrolled",
-                "x-epack-summary": "Whether this user has any MFA method enrolled."
+                "x-epack-summary": "Whether this user has any MFA method enrolled.",
+                "x-epack-kind": "status",
+                "x-epack-topic": "identity_access",
+                "x-epack-source": "https://docs.jumpcloud.com/api/1.0/index.html",
+                "x-epack-on": "Enrolled",
+                "x-epack-off": "Not enrolled"
               },
               "totp_enabled": {
                 "type": "boolean",
                 "description": "Whether the user has a TOTP authenticator enrolled",
                 "x-epack-label": "TOTP enabled",
-                "x-epack-summary": "Whether a TOTP authenticator is enrolled."
+                "x-epack-summary": "Whether a TOTP authenticator is enrolled.",
+                "x-epack-kind": "status",
+                "x-epack-topic": "identity_access",
+                "x-epack-source": "https://docs.jumpcloud.com/api/1.0/index.html",
+                "x-epack-on": "Enabled",
+                "x-epack-off": "Disabled"
               },
               "webauthn_enabled": {
                 "type": "boolean",
                 "description": "Whether the user has a WebAuthn or FIDO2 key enrolled",
                 "x-epack-label": "WebAuthn enabled",
-                "x-epack-summary": "Whether a phishing-resistant WebAuthn/FIDO2 key is enrolled."
+                "x-epack-summary": "Whether a phishing-resistant WebAuthn/FIDO2 key is enrolled.",
+                "x-epack-kind": "status",
+                "x-epack-topic": "identity_access",
+                "x-epack-source": "https://docs.jumpcloud.com/api/1.0/index.html",
+                "x-epack-on": "Enabled",
+                "x-epack-off": "Disabled"
               },
               "account_locked": {
                 "type": "boolean",
                 "description": "Whether the account is locked",
                 "x-epack-label": "Locked",
-                "x-epack-summary": "Whether the account is currently locked."
+                "x-epack-summary": "Whether the account is currently locked.",
+                "x-epack-kind": "status",
+                "x-epack-topic": "identity_access",
+                "x-epack-source": "https://docs.jumpcloud.com/api/1.0/index.html",
+                "x-epack-on": "Locked",
+                "x-epack-off": "Active"
               },
               "created": {
                 "type": "string",
                 "description": "When the user was created",
                 "x-epack-label": "Created",
-                "x-epack-summary": "When the user was created in JumpCloud."
+                "x-epack-summary": "When the user was created in JumpCloud.",
+                "x-epack-kind": "date",
+                "x-epack-topic": "context",
+                "x-epack-source": "https://docs.jumpcloud.com/api/1.0/index.html"
               }
             }
-          }
+          },
+          "x-epack-topic": "identity_access",
+          "x-epack-source": "https://docs.jumpcloud.com/api/1.0/index.html"
         },
         "truncated": {
           "type": "boolean",
           "description": "True when the rows stopped at 20,000. Left out otherwise",
           "x-epack-label": "User list capped",
-          "x-epack-summary": "True if the per-user rows stopped at the 20,000-row cap. Counts and percentages still cover every fetched user."
+          "x-epack-summary": "True if the per-user rows stopped at the 20,000-row cap. Counts and percentages still cover every fetched user.",
+          "x-epack-kind": "status",
+          "x-epack-topic": "context",
+          "x-epack-source": "https://docs.jumpcloud.com/api/1.0/index.html",
+          "x-epack-on": "Capped",
+          "x-epack-off": "Complete"
         },
         "truncated_dropped": {
           "type": "integer",
           "minimum": 0,
           "description": "User rows the 20,000-row limit left out",
           "x-epack-label": "Users omitted",
-          "x-epack-summary": "How many user rows the 20,000-row cap left out."
+          "x-epack-summary": "How many user rows the 20,000-row cap left out.",
+          "x-epack-kind": "count",
+          "x-epack-topic": "context",
+          "x-epack-source": "https://docs.jumpcloud.com/api/1.0/index.html"
         }
       },
-      "x-epack-level": "audit"
+      "x-epack-level": "audit",
+      "x-epack-topic": "identity_access",
+      "x-epack-source": "https://docs.jumpcloud.com/api/1.0/index.html"
     },
     "app_inventory": {
       "type": "object",
@@ -831,25 +1085,40 @@
               "name": {
                 "type": "string",
                 "x-epack-label": "Name",
-                "x-epack-summary": "Application display name."
+                "x-epack-summary": "Application display name.",
+                "x-epack-kind": "identifier",
+                "x-epack-topic": "context",
+                "x-epack-source": "https://docs.jumpcloud.com/api/1.0/index.html"
               },
               "sso_type": {
                 "type": "string",
                 "description": "The application's SSO type, such as saml or oidc",
                 "x-epack-label": "SSO type",
-                "x-epack-summary": "The application's SSO protocol, such as SAML or OIDC."
+                "x-epack-summary": "The application's SSO protocol, such as SAML or OIDC.",
+                "x-epack-kind": "enum",
+                "x-epack-topic": "identity_access",
+                "x-epack-source": "https://docs.jumpcloud.com/api/1.0/index.html"
               },
               "sso_enabled": {
                 "type": "boolean",
                 "description": "Whether the application has an SSO type set",
                 "x-epack-label": "SSO configured",
-                "x-epack-summary": "Whether this application has an SSO type configured in JumpCloud."
+                "x-epack-summary": "Whether this application has an SSO type configured in JumpCloud.",
+                "x-epack-kind": "status",
+                "x-epack-topic": "identity_access",
+                "x-epack-source": "https://docs.jumpcloud.com/api/1.0/index.html",
+                "x-epack-on": "Configured",
+                "x-epack-off": "Not configured"
               }
             }
-          }
+          },
+          "x-epack-topic": "identity_access",
+          "x-epack-source": "https://docs.jumpcloud.com/api/1.0/index.html"
         }
       },
-      "x-epack-level": "audit"
+      "x-epack-level": "audit",
+      "x-epack-topic": "identity_access",
+      "x-epack-source": "https://docs.jumpcloud.com/api/1.0/index.html"
     },
     "group_inventory": {
       "type": "object",
@@ -880,15 +1149,23 @@
               "name": {
                 "type": "string",
                 "x-epack-label": "Name",
-                "x-epack-summary": "The user group name."
+                "x-epack-summary": "The user group name.",
+                "x-epack-kind": "identifier",
+                "x-epack-topic": "context",
+                "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
               },
               "type": {
                 "type": "string",
                 "x-epack-label": "Type",
-                "x-epack-summary": "JumpCloud group type."
+                "x-epack-summary": "JumpCloud group type.",
+                "x-epack-kind": "enum",
+                "x-epack-topic": "context",
+                "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
               }
             }
-          }
+          },
+          "x-epack-topic": "identity_access",
+          "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
         },
         "system_groups": {
           "type": [
@@ -908,18 +1185,28 @@
               "name": {
                 "type": "string",
                 "x-epack-label": "Name",
-                "x-epack-summary": "The device group name."
+                "x-epack-summary": "The device group name.",
+                "x-epack-kind": "identifier",
+                "x-epack-topic": "context",
+                "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
               },
               "type": {
                 "type": "string",
                 "x-epack-label": "Type",
-                "x-epack-summary": "JumpCloud group type."
+                "x-epack-summary": "JumpCloud group type.",
+                "x-epack-kind": "enum",
+                "x-epack-topic": "context",
+                "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
               }
             }
-          }
+          },
+          "x-epack-topic": "identity_access",
+          "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
         }
       },
-      "x-epack-level": "audit"
+      "x-epack-level": "audit",
+      "x-epack-topic": "identity_access",
+      "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
     },
     "device_inventory": {
       "type": "object",
@@ -950,39 +1237,64 @@
               "device_id": {
                 "type": "string",
                 "x-epack-label": "Device ID",
-                "x-epack-summary": "JumpCloud's identifier for the device."
+                "x-epack-summary": "JumpCloud's identifier for the device.",
+                "x-epack-kind": "identifier",
+                "x-epack-topic": "context",
+                "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
               },
               "hostname": {
                 "type": "string",
                 "x-epack-label": "Hostname",
-                "x-epack-summary": "Device hostname."
+                "x-epack-summary": "Device hostname.",
+                "x-epack-kind": "identifier",
+                "x-epack-topic": "context",
+                "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
               },
               "os": {
                 "type": "string",
                 "x-epack-label": "OS",
-                "x-epack-summary": "Operating system."
+                "x-epack-summary": "Operating system.",
+                "x-epack-kind": "identifier",
+                "x-epack-topic": "vulnerability_management",
+                "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
               },
               "os_version": {
                 "type": "string",
                 "x-epack-label": "OS version",
-                "x-epack-summary": "Operating system version the JumpCloud agent reports."
+                "x-epack-summary": "Operating system version the JumpCloud agent reports.",
+                "x-epack-kind": "identifier",
+                "x-epack-topic": "vulnerability_management",
+                "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
               },
               "active": {
                 "type": "boolean",
                 "description": "Whether the system's active flag is true",
                 "x-epack-label": "Active",
-                "x-epack-summary": "Whether the system is currently active."
+                "x-epack-summary": "Whether the system is currently active.",
+                "x-epack-kind": "status",
+                "x-epack-topic": "vulnerability_management",
+                "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html",
+                "x-epack-on": "Active",
+                "x-epack-off": "Inactive"
               },
               "agent_version": {
                 "type": "string",
                 "x-epack-label": "Agent version",
-                "x-epack-summary": "Version of the JumpCloud agent installed on the device."
+                "x-epack-summary": "Version of the JumpCloud agent installed on the device.",
+                "x-epack-kind": "identifier",
+                "x-epack-topic": "context",
+                "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
               },
               "mdm_enrolled": {
                 "type": "boolean",
                 "description": "Whether the system shows evidence of MDM enrollment",
                 "x-epack-label": "MDM enrolled",
-                "x-epack-summary": "Whether this device shows evidence of MDM enrollment, through JumpCloud or another MDM."
+                "x-epack-summary": "Whether this device shows evidence of MDM enrollment, through JumpCloud or another MDM.",
+                "x-epack-kind": "status",
+                "x-epack-topic": "vulnerability_management",
+                "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html",
+                "x-epack-on": "Enrolled",
+                "x-epack-off": "Not enrolled"
               },
               "controls": {
                 "type": "object",
@@ -1010,16 +1322,24 @@
                         ],
                         "description": "The device's disk encryption reading. Unknown means no usable reading",
                         "x-epack-label": "Disk encryption",
-                        "x-epack-summary": "This device's disk encryption reading, which is pass, fail, unknown, or not applicable. Unknown means no usable reading."
+                        "x-epack-summary": "This device's disk encryption reading, which is pass, fail, unknown, or not applicable. Unknown means no usable reading.",
+                        "x-epack-kind": "enum",
+                        "x-epack-topic": "data_protection",
+                        "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
                       },
                       "observed_at": {
                         "type": "string",
                         "description": "When the device reported the reading. Absent when the source gives no time",
                         "x-epack-label": "Disk encryption observed",
                         "x-epack-summary": "When the device reported this reading. Absent when the source gives no time.",
-                        "format": "date-time"
+                        "format": "date-time",
+                        "x-epack-kind": "date",
+                        "x-epack-topic": "context",
+                        "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
                       }
-                    }
+                    },
+                    "x-epack-topic": "context",
+                    "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
                   },
                   "firewall": {
                     "type": "object",
@@ -1040,16 +1360,24 @@
                         ],
                         "description": "The device's firewall reading. Unknown means no usable reading",
                         "x-epack-label": "Firewall",
-                        "x-epack-summary": "This device's firewall reading, which is pass, fail, unknown, or not applicable. Unknown means no usable reading."
+                        "x-epack-summary": "This device's firewall reading, which is pass, fail, unknown, or not applicable. Unknown means no usable reading.",
+                        "x-epack-kind": "enum",
+                        "x-epack-topic": "network_security",
+                        "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
                       },
                       "observed_at": {
                         "type": "string",
                         "description": "When the device reported the reading. Absent when the source gives no time",
                         "x-epack-label": "Firewall observed",
                         "x-epack-summary": "When the device reported this reading. Absent when the source gives no time.",
-                        "format": "date-time"
+                        "format": "date-time",
+                        "x-epack-kind": "date",
+                        "x-epack-topic": "context",
+                        "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
                       }
-                    }
+                    },
+                    "x-epack-topic": "context",
+                    "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
                   },
                   "antimalware_installed": {
                     "type": "object",
@@ -1070,16 +1398,24 @@
                         ],
                         "description": "The device's antimalware installed reading. Unknown means no usable reading",
                         "x-epack-label": "Antimalware installed",
-                        "x-epack-summary": "This device's antimalware installed reading, which is pass, fail, unknown, or not applicable. Unknown means no usable reading."
+                        "x-epack-summary": "This device's antimalware installed reading, which is pass, fail, unknown, or not applicable. Unknown means no usable reading.",
+                        "x-epack-kind": "enum",
+                        "x-epack-topic": "vulnerability_management",
+                        "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
                       },
                       "observed_at": {
                         "type": "string",
                         "description": "When the device reported the reading. Absent when the source gives no time",
                         "x-epack-label": "Antimalware installed observed",
                         "x-epack-summary": "When the device reported this reading. Absent when the source gives no time.",
-                        "format": "date-time"
+                        "format": "date-time",
+                        "x-epack-kind": "date",
+                        "x-epack-topic": "context",
+                        "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
                       }
-                    }
+                    },
+                    "x-epack-topic": "context",
+                    "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
                   },
                   "antimalware_healthy": {
                     "type": "object",
@@ -1100,37 +1436,58 @@
                         ],
                         "description": "The device's antimalware healthy reading. Unknown means no usable reading",
                         "x-epack-label": "Antimalware healthy",
-                        "x-epack-summary": "This device's antimalware healthy reading, which is pass, fail, unknown, or not applicable. Unknown means no usable reading."
+                        "x-epack-summary": "This device's antimalware healthy reading, which is pass, fail, unknown, or not applicable. Unknown means no usable reading.",
+                        "x-epack-kind": "enum",
+                        "x-epack-topic": "vulnerability_management",
+                        "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
                       },
                       "observed_at": {
                         "type": "string",
                         "description": "When the device reported the reading. Absent when the source gives no time",
                         "x-epack-label": "Antimalware healthy observed",
                         "x-epack-summary": "When the device reported this reading. Absent when the source gives no time.",
-                        "format": "date-time"
+                        "format": "date-time",
+                        "x-epack-kind": "date",
+                        "x-epack-topic": "context",
+                        "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
                       }
-                    }
+                    },
+                    "x-epack-topic": "context",
+                    "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
                   }
-                }
+                },
+                "x-epack-topic": "context"
               }
             }
-          }
+          },
+          "x-epack-topic": "vulnerability_management",
+          "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
         },
         "truncated": {
           "type": "boolean",
           "description": "True when the rows stopped at 20,000. Left out otherwise",
           "x-epack-label": "Device list capped",
-          "x-epack-summary": "True if the per-device rows stopped at the 20,000-row cap. Device counts still cover every fetched device."
+          "x-epack-summary": "True if the per-device rows stopped at the 20,000-row cap. Device counts still cover every fetched device.",
+          "x-epack-kind": "status",
+          "x-epack-topic": "context",
+          "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html",
+          "x-epack-on": "Capped",
+          "x-epack-off": "Complete"
         },
         "truncated_dropped": {
           "type": "integer",
           "minimum": 0,
           "description": "Device rows the 20,000-row limit left out",
           "x-epack-label": "Devices omitted",
-          "x-epack-summary": "How many device rows the 20,000-row cap left out."
+          "x-epack-summary": "How many device rows the 20,000-row cap left out.",
+          "x-epack-kind": "count",
+          "x-epack-topic": "context",
+          "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
         }
       },
-      "x-epack-level": "audit"
+      "x-epack-level": "audit",
+      "x-epack-topic": "vulnerability_management",
+      "x-epack-source": "https://docs.jumpcloud.com/api/2.0/index.html"
     },
     "policy_inventory": {
       "type": "object",
@@ -1161,26 +1518,42 @@
               "name": {
                 "type": "string",
                 "x-epack-label": "Name",
-                "x-epack-summary": "The policy name."
+                "x-epack-summary": "The policy name.",
+                "x-epack-kind": "identifier",
+                "x-epack-topic": "context",
+                "x-epack-source": "https://jumpcloud.com/support/get-started-conditional-access-policies"
               },
               "type": {
                 "type": "string",
                 "description": "What sign-in the policy governs, such as user_portal or admin_portal",
                 "x-epack-label": "Applies to",
-                "x-epack-summary": "What sign-in the policy governs, such as the User Portal, Admin Portal, or SSO applications."
+                "x-epack-summary": "What sign-in the policy governs, such as the User Portal, Admin Portal, or SSO applications.",
+                "x-epack-kind": "enum",
+                "x-epack-topic": "context",
+                "x-epack-source": "https://jumpcloud.com/support/get-started-conditional-access-policies"
               },
               "disabled": {
                 "type": "boolean",
                 "description": "Whether the policy is turned off",
                 "x-epack-label": "Disabled",
                 "x-epack-summary": "Whether the policy is turned off.",
-                "x-epack-goal": false
+                "x-epack-goal": false,
+                "x-epack-kind": "status",
+                "x-epack-topic": "identity_access",
+                "x-epack-source": "https://jumpcloud.com/support/get-started-conditional-access-policies",
+                "x-epack-on": "Disabled",
+                "x-epack-off": "Enabled"
               },
               "mfa_required": {
                 "type": "boolean",
                 "description": "Whether the policy's effect requires MFA",
                 "x-epack-label": "MFA required",
-                "x-epack-summary": "Whether the policy requires MFA when it applies."
+                "x-epack-summary": "Whether the policy requires MFA when it applies.",
+                "x-epack-kind": "status",
+                "x-epack-topic": "identity_access",
+                "x-epack-source": "https://jumpcloud.com/support/get-started-conditional-access-policies",
+                "x-epack-on": "Required",
+                "x-epack-off": "Not required"
               },
               "allowed_factors": {
                 "type": "array",
@@ -1188,20 +1561,32 @@
                 "x-epack-label": "Allowed MFA factors",
                 "x-epack-summary": "MFA factors the policy accepts. Absent when any factor is accepted.",
                 "items": {
-                  "type": "string"
-                }
+                  "type": "string",
+                  "x-epack-kind": "text"
+                },
+                "x-epack-topic": "identity_access",
+                "x-epack-source": "https://jumpcloud.com/support/get-started-conditional-access-policies"
               },
               "device_managed": {
                 "type": "boolean",
                 "description": "Whether the policy has a deviceManaged condition",
                 "x-epack-label": "Managed device condition",
-                "x-epack-summary": "Whether the policy has a condition on the device being managed by JumpCloud."
+                "x-epack-summary": "Whether the policy has a condition on the device being managed by JumpCloud.",
+                "x-epack-kind": "status",
+                "x-epack-topic": "identity_access",
+                "x-epack-source": "https://jumpcloud.com/support/get-started-conditional-access-policies",
+                "x-epack-on": "Required",
+                "x-epack-off": "Not required"
               }
             }
-          }
+          },
+          "x-epack-topic": "identity_access",
+          "x-epack-source": "https://jumpcloud.com/support/get-started-conditional-access-policies"
         }
       },
-      "x-epack-level": "audit"
+      "x-epack-level": "audit",
+      "x-epack-topic": "identity_access",
+      "x-epack-source": "https://jumpcloud.com/support/get-started-conditional-access-policies"
     },
     "audit_log": {
       "type": "object",
@@ -1219,7 +1604,10 @@
           "minimum": 0,
           "description": "How many days of events were requested",
           "x-epack-label": "Window",
-          "x-epack-summary": "How many days of events were requested."
+          "x-epack-summary": "How many days of events were requested.",
+          "x-epack-kind": "count",
+          "x-epack-topic": "context",
+          "x-epack-source": "https://jumpcloud.com/support/directory-insights-api"
         },
         "count_by_type": {
           "type": "object",
@@ -1231,8 +1619,11 @@
             "minimum": 0,
             "description": "Events of this type among the events read",
             "x-epack-label": "Events of this type",
-            "x-epack-summary": "Events of this type among the events read."
-          }
+            "x-epack-summary": "Events of this type among the events read.",
+            "x-epack-kind": "count"
+          },
+          "x-epack-topic": "logging_monitoring",
+          "x-epack-source": "https://jumpcloud.com/support/directory-insights-api"
         },
         "events": {
           "type": "array",
@@ -1250,37 +1641,58 @@
               "event_type": {
                 "type": "string",
                 "x-epack-label": "Event type",
-                "x-epack-summary": "The Directory Insights event type."
+                "x-epack-summary": "The Directory Insights event type.",
+                "x-epack-kind": "identifier",
+                "x-epack-topic": "context",
+                "x-epack-source": "https://jumpcloud.com/support/directory-insights-api"
               },
               "timestamp": {
                 "type": "string",
                 "x-epack-label": "Time",
-                "x-epack-summary": "When the event happened."
+                "x-epack-summary": "When the event happened.",
+                "x-epack-kind": "date",
+                "x-epack-topic": "context",
+                "x-epack-source": "https://jumpcloud.com/support/directory-insights-api"
               },
               "actor": {
                 "type": "string",
                 "description": "Email of whoever initiated the event, when JumpCloud reports one",
                 "x-epack-label": "Actor",
-                "x-epack-summary": "Email of the person or account that initiated the event, when JumpCloud reports one."
+                "x-epack-summary": "Email of the person or account that initiated the event, when JumpCloud reports one.",
+                "x-epack-kind": "identifier",
+                "x-epack-topic": "context",
+                "x-epack-source": "https://jumpcloud.com/support/directory-insights-api"
               }
             }
-          }
+          },
+          "x-epack-topic": "logging_monitoring",
+          "x-epack-source": "https://jumpcloud.com/support/directory-insights-api"
         },
         "truncated": {
           "type": "boolean",
           "description": "True when more events were read than the 5,000 the collector keeps. Left out otherwise",
           "x-epack-label": "Event list capped",
-          "x-epack-summary": "True if more events were available than the 5,000 the collector keeps."
+          "x-epack-summary": "True if more events were available than the 5,000 the collector keeps.",
+          "x-epack-kind": "status",
+          "x-epack-topic": "context",
+          "x-epack-source": "https://jumpcloud.com/support/directory-insights-api",
+          "x-epack-on": "Capped",
+          "x-epack-off": "Complete"
         },
         "truncated_dropped": {
           "type": "integer",
           "minimum": 0,
           "description": "Events the 5,000-row limit left out",
           "x-epack-label": "Events omitted",
-          "x-epack-summary": "How many fetched events the 5,000-row cap left out."
+          "x-epack-summary": "How many fetched events the 5,000-row cap left out.",
+          "x-epack-kind": "count",
+          "x-epack-topic": "context",
+          "x-epack-source": "https://jumpcloud.com/support/directory-insights-api"
         }
       },
-      "x-epack-level": "internal"
+      "x-epack-level": "internal",
+      "x-epack-topic": "logging_monitoring",
+      "x-epack-source": "https://jumpcloud.com/support/directory-insights-api"
     },
     "diagnostics": {
       "type": "object",
@@ -1295,8 +1707,10 @@
           "x-epack-label": "Permission gaps",
           "x-epack-summary": "Surfaces skipped because the API key lacked a required permission.",
           "items": {
-            "type": "string"
-          }
+            "type": "string",
+            "x-epack-kind": "text"
+          },
+          "x-epack-topic": "context"
         },
         "warnings": {
           "type": "array",
@@ -1304,10 +1718,13 @@
           "x-epack-label": "Warnings",
           "x-epack-summary": "Non-fatal warnings raised during collection.",
           "items": {
-            "type": "string"
-          }
+            "type": "string",
+            "x-epack-kind": "text"
+          },
+          "x-epack-topic": "context"
         }
-      }
+      },
+      "x-epack-topic": "context"
     }
   }
 }

@@ -223,7 +223,7 @@ func TestDiscoveryComplete(t *testing.T) {
 		{"a device listed twice", 3, 2, 3, nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got := discoveryComplete(systemsShortfall(tc.rows, tc.distinct, tc.total))
+			got := discoveryComplete(systemsShortfall(jumpcloud.Answer{}, tc.rows, tc.distinct, tc.total))
 			if (got == nil) != (tc.want == nil) || (got != nil && *got != *tc.want) {
 				t.Errorf("discoveryComplete = %v, want %v", got, tc.want)
 			}

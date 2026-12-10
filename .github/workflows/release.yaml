@@ -9,34 +9,7 @@ permissions: read-all
 
 jobs:
   test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-go@v7
-        with:
-          go-version-file: go.mod
-
-      - name: Run tests
-        run: go test -race ./...
-
-      - name: govulncheck
-        run: go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./...
-
-      - name: golangci-lint
-        uses: golangci/golangci-lint-action@v9
-        with:
-          version: v2.9.0
-
-      - name: Build
-        run: go build -o epack-collector-jumpcloud ./cmd/epack-collector-jumpcloud
-
-      - name: Run conformance tests
-        run: |
-          EPACK_VERSION="$(go list -m -f '{{.Version}}' github.com/locktivity/epack)"
-          echo "Installing epack-conformance at ${EPACK_VERSION}"
-          go install -tags conformance github.com/locktivity/epack/cmd/epack-conformance@"${EPACK_VERSION}"
-          epack-conformance collector ./epack-collector-jumpcloud --level standard
+    uses: ./.github/workflows/ci.yaml
 
   args:
     runs-on: ubuntu-latest
@@ -101,6 +74,11 @@ jobs:
           for f in *.intoto.jsonl; do
             [ -f "$f" ] && cp "$f" "${f%.intoto.jsonl}.sigstore.json"
           done
+          # The manifest says what this version collects. The binary that
+          # ships prints it, so the two cannot disagree, and a version whose
+          # schemas break the protocol does not release.
+          chmod +x ./epack-collector-jumpcloud-linux-amd64
+          ./epack-collector-jumpcloud-linux-amd64 --describe > epack-collector-jumpcloud.manifest.json
           sha256sum -- * > checksums.txt
 
       - name: Create Release

@@ -37,8 +37,8 @@ type EndpointPosture struct {
 	unread map[string]unreadControl
 	// missing holds, for each control, the devices whose reading is
 	// unknown because JumpCloud left out a field it needs. They count as
-	// unknown, and the control's percentage is left out. It is not
-	// serialized.
+	// unknown, the control's percentage is left out, and its counts carry a
+	// partial gap. It is not serialized.
 	missing map[string]unreadControl
 	// noSource holds the metrics no device in the fleet has a reading
 	// source for, with the code of each one's gap. It is not serialized.
