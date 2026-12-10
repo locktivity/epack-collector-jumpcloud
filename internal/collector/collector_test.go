@@ -72,36 +72,36 @@ func (m *mockClient) ListInsightUsers(ctx context.Context) ([]jumpcloud.InsightU
 	return m.insightUsers, false, m.insightUsersErr
 }
 
-func (m *mockClient) ListSystemUsers(ctx context.Context) ([]jumpcloud.SystemUser, int, error) {
+func (m *mockClient) ListSystemUsers(ctx context.Context) ([]jumpcloud.SystemUser, int, jumpcloud.Answer, error) {
 	total := m.userTotal
 	if total == 0 {
 		total = len(m.users)
 	}
-	return m.users, total, m.usersErr
+	return m.users, total, jumpcloud.Answer{}, m.usersErr
 }
-func (m *mockClient) ListApplications(ctx context.Context) ([]jumpcloud.Application, int, error) {
+func (m *mockClient) ListApplications(ctx context.Context) ([]jumpcloud.Application, int, jumpcloud.Answer, error) {
 	total := m.appTotal
 	if total == 0 {
 		total = len(m.apps)
 	}
-	return m.apps, total, m.appsErr
+	return m.apps, total, jumpcloud.Answer{}, m.appsErr
 }
 func (m *mockClient) GetOrganization(ctx context.Context, orgID string) (*jumpcloud.Organization, error) {
 	return m.org, m.orgErr
 }
-func (m *mockClient) ListAdministrators(ctx context.Context) ([]jumpcloud.Administrator, int, error) {
+func (m *mockClient) ListAdministrators(ctx context.Context) ([]jumpcloud.Administrator, int, jumpcloud.Answer, error) {
 	total := m.adminTotal
 	if total == 0 {
 		total = len(m.admins)
 	}
-	return m.admins, total, m.adminsErr
+	return m.admins, total, jumpcloud.Answer{}, m.adminsErr
 }
-func (m *mockClient) ListSystems(ctx context.Context) ([]jumpcloud.System, int, error) {
+func (m *mockClient) ListSystems(ctx context.Context) ([]jumpcloud.System, int, jumpcloud.Answer, error) {
 	total := m.sysTotal
 	if total == 0 {
 		total = len(m.systems)
 	}
-	return m.systems, total, m.systemsErr
+	return m.systems, total, jumpcloud.Answer{}, m.systemsErr
 }
 func (m *mockClient) ListUserGroups(ctx context.Context) ([]jumpcloud.UserGroup, bool, error) {
 	return m.userGroups, m.ugCapped, m.userGroupErr

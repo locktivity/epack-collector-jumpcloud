@@ -146,9 +146,9 @@ func NewClient(httpClient *http.Client, apiKey, orgID string) *Client {
 }
 
 // v1Page is one page of a V1 list.
-type v1Page[T any] struct {
-	TotalCount *int `json:"totalCount"`
-	Results    *[]T `json:"results"`
+type v1Page struct {
+	TotalCount *int               `json:"totalCount"`
+	Results    *[]json.RawMessage `json:"results"`
 }
 
 // sortByID is the sort sent with each page of a V1 list and of the V2 group
@@ -157,35 +157,41 @@ type v1Page[T any] struct {
 const sortByID = "_id"
 
 // listV1 reads every page of a V1 list, sorted by _id. When capped is true
-// it stops at MaxResults rows. It returns the rows and the total JumpCloud
-// reported. A page without totalCount or results is a malformed response, so
-// it never reads as an empty list.
-func listV1[T any](ctx context.Context, c *Client, op, path string, capped bool) ([]T, int, error) {
+// it stops at MaxResults rows. It returns the rows, the total JumpCloud
+// reported, and the last page's answer. A page without totalCount or
+// results is a malformed response, so it never reads as an empty list, and
+// so is an item check finds lacking.
+func listV1[T any](ctx context.Context, c *Client, op, path string, capped bool, check itemCheck) ([]T, int, Answer, error) {
 	all := []T{}
 	for {
-		var page v1Page[T]
+		var page v1Page
 		resp, err := c.get(ctx, op, fmt.Sprintf("%s?skip=%d&limit=%d&sort=%s", path, len(all), maxPerPage, sortByID), &page)
 		if err != nil {
-			return nil, 0, err
+			return nil, 0, Answer{}, err
 		}
 		if page.TotalCount == nil || page.Results == nil {
-			return nil, 0, componentsdk.ResponseError(resp, invalidResponse(op, "has no totalCount or results"))
+			return nil, 0, Answer{}, componentsdk.ResponseError(resp, invalidResponse(op, "has no totalCount or results"))
+		}
+		rows, err := decodeItems[T](op, resp, *page.Results, check)
+		if err != nil {
+			return nil, 0, Answer{}, err
 		}
 		total := *page.TotalCount
-		all = append(all, *page.Results...)
-		if len(all) >= total || len(*page.Results) < maxPerPage || (capped && len(all) >= MaxResults) {
-			return all, total, nil
+		all = append(all, rows...)
+		if len(all) >= total || len(rows) < maxPerPage || (capped && len(all) >= MaxResults) {
+			return all, total, Answer{op: op, resp: resp}, nil
 		}
 	}
 }
 
 // listV2 reads every page of a V2 list, which is a bare JSON array, up to
 // limit rows. When sort is not empty, it is sent with each page. capped is
-// true when the limit stopped it before the last page.
-func listV2[T any](ctx context.Context, c *Client, op, path, sort string, pageSize, limit int) ([]T, bool, error) {
+// true when the limit stopped it before the last page. An item check finds
+// lacking fails the read.
+func listV2[T any](ctx context.Context, c *Client, op, path, sort string, pageSize, limit int, check itemCheck) ([]T, bool, error) {
 	all := []T{}
 	for {
-		var page []T
+		var page *[]json.RawMessage
 		query := fmt.Sprintf("%s?skip=%d&limit=%d", path, len(all), pageSize)
 		if sort != "" {
 			query += "&sort=" + sort
@@ -197,8 +203,12 @@ func listV2[T any](ctx context.Context, c *Client, op, path, sort string, pageSi
 		if page == nil {
 			return nil, false, componentsdk.ResponseError(resp, invalidResponse(op, "is null, not a list"))
 		}
-		all = append(all, page...)
-		if len(page) < pageSize {
+		rows, err := decodeItems[T](op, resp, *page, check)
+		if err != nil {
+			return nil, false, err
+		}
+		all = append(all, rows...)
+		if len(rows) < pageSize {
 			return all, false, nil
 		}
 		if len(all) >= limit {
@@ -207,29 +217,30 @@ func listV2[T any](ctx context.Context, c *Client, op, path, sort string, pageSi
 	}
 }
 
-// ListSystemUsers returns the directory users from /api/systemusers and the
-// total JumpCloud reported. Fewer users than the total means the list was
-// read in part.
-func (c *Client) ListSystemUsers(ctx context.Context) ([]SystemUser, int, error) {
-	return listV1[SystemUser](ctx, c, OpListSystemUsers, "/api/systemusers", true)
+// ListSystemUsers returns the directory users from /api/systemusers, the
+// total JumpCloud reported, and the answer that ended the list. Fewer users
+// than the total means the list was read in part.
+func (c *Client) ListSystemUsers(ctx context.Context) ([]SystemUser, int, Answer, error) {
+	return listV1[SystemUser](ctx, c, OpListSystemUsers, "/api/systemusers", true, checkSystemUser)
 }
 
-// ListApplications returns the SSO applications from /api/applications and
-// the total JumpCloud reported.
-func (c *Client) ListApplications(ctx context.Context) ([]Application, int, error) {
-	return listV1[Application](ctx, c, OpListApplications, "/api/applications", true)
+// ListApplications returns the SSO applications from /api/applications,
+// the total JumpCloud reported, and the answer that ended the list.
+func (c *Client) ListApplications(ctx context.Context) ([]Application, int, Answer, error) {
+	return listV1[Application](ctx, c, OpListApplications, "/api/applications", true, checkApplication)
 }
 
 // ListAdministrators returns the Admin Portal administrators from
-// /api/users and the total JumpCloud reported.
-func (c *Client) ListAdministrators(ctx context.Context) ([]Administrator, int, error) {
-	return listV1[Administrator](ctx, c, OpListAdministrators, "/api/users", true)
+// /api/users, the total JumpCloud reported, and the answer that ended the
+// list.
+func (c *Client) ListAdministrators(ctx context.Context) ([]Administrator, int, Answer, error) {
+	return listV1[Administrator](ctx, c, OpListAdministrators, "/api/users", true, checkAdministrator)
 }
 
-// ListSystems returns the managed systems from /api/systems and the total
-// JumpCloud reported.
-func (c *Client) ListSystems(ctx context.Context) ([]System, int, error) {
-	return listV1[System](ctx, c, OpListSystems, "/api/systems", true)
+// ListSystems returns the managed systems from /api/systems, the total
+// JumpCloud reported, and the answer that ended the list.
+func (c *Client) ListSystems(ctx context.Context) ([]System, int, Answer, error) {
+	return listV1[System](ctx, c, OpListSystems, "/api/systems", true, checkSystem)
 }
 
 // GetOrganization resolves the organization. When orgID is set, as for an
@@ -238,7 +249,7 @@ func (c *Client) ListSystems(ctx context.Context) ([]System, int, error) {
 // organizations with no orgID is an error. Every page is read, so the match
 // is not limited to the first page.
 func (c *Client) GetOrganization(ctx context.Context, orgID string) (*Organization, error) {
-	all, _, err := listV1[Organization](ctx, c, OpListOrganizations, "/api/organizations", false)
+	all, _, _, err := listV1[Organization](ctx, c, OpListOrganizations, "/api/organizations", false, nil)
 	if err != nil {
 		return nil, fmt.Errorf("getting organizations: %w", err)
 	}
@@ -288,23 +299,24 @@ func (e *OrgValidationError) CollectionCode() componentsdk.Code {
 // ListUserGroups returns the user groups from the V2 API. capped is true
 // when MaxResults stopped the read before the last page.
 func (c *Client) ListUserGroups(ctx context.Context) ([]UserGroup, bool, error) {
-	return listV2[UserGroup](ctx, c, OpListUserGroups, "/api/v2/usergroups", sortByID, maxPerPage, MaxResults)
+	return listV2[UserGroup](ctx, c, OpListUserGroups, "/api/v2/usergroups", sortByID, maxPerPage, MaxResults, nil)
 }
 
 // ListSystemGroups returns the system groups from the V2 API.
 func (c *Client) ListSystemGroups(ctx context.Context) ([]SystemGroup, bool, error) {
-	return listV2[SystemGroup](ctx, c, OpListSystemGroups, "/api/v2/systemgroups", sortByID, maxPerPage, MaxResults)
+	return listV2[SystemGroup](ctx, c, OpListSystemGroups, "/api/v2/systemgroups", sortByID, maxPerPage, MaxResults, nil)
 }
 
 // ListAuthPolicies returns the authentication policies from the V2
 // authn/policies endpoint, which answers with a bare array.
 func (c *Client) ListAuthPolicies(ctx context.Context) ([]AuthPolicy, bool, error) {
-	return listV2[AuthPolicy](ctx, c, OpListAuthPolicies, "/api/v2/authn/policies", sortByID, maxPerPage, MaxResults)
+	return listV2[AuthPolicy](ctx, c, OpListAuthPolicies, "/api/v2/authn/policies", sortByID, maxPerPage, MaxResults, checkAuthPolicy)
 }
 
 // listInsights reads a System Insights table, up to MaxInsightRows rows.
+// System Insights sends the system ID and collection time on every row.
 func listInsights[T any](ctx context.Context, c *Client, op, table string) ([]T, bool, error) {
-	return listV2[T](ctx, c, op, "/api/v2/systeminsights/"+table, "", insightsPageSize, MaxInsightRows)
+	return listV2[T](ctx, c, op, "/api/v2/systeminsights/"+table, "", insightsPageSize, MaxInsightRows, checkInsightRow)
 }
 
 func (c *Client) ListBitLockerInfo(ctx context.Context) ([]InsightBitLocker, bool, error) {
@@ -337,15 +349,15 @@ func (c *Client) QueryEvents(ctx context.Context, service string, start, end tim
 		"limit":      limit,
 	}
 	op := componentsdk.Operation{Name: OpQueryEvents, Safe: true, Permission: Permission(OpQueryEvents)}
-	var events []DirectoryInsightsEvent
-	resp, err := c.do(ctx, op, http.MethodPost, c.insightsURL+"/insights/directory/v1/events", body, &events)
+	var page *[]json.RawMessage
+	resp, err := c.do(ctx, op, http.MethodPost, c.insightsURL+"/insights/directory/v1/events", body, &page)
 	if err != nil {
 		return nil, fmt.Errorf("querying events: %w", err)
 	}
-	if events == nil {
+	if page == nil {
 		return nil, componentsdk.ResponseError(resp, invalidResponse(OpQueryEvents, "is null, not a list"))
 	}
-	return events, nil
+	return decodeItems[DirectoryInsightsEvent](OpQueryEvents, resp, *page, checkEvent)
 }
 
 // --- HTTP helpers ---

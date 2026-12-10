@@ -1,0 +1,17 @@
+{
+  "trust": {
+    "question": "Do they pass?",
+    "summary": "User counts and MFA adoption, admin counts with TOTP enrollment, SSO app coverage, an authentication policy summary, and device counts with OS breakdown, MDM enrollment, and encryption, firewall, and antimalware percentages. No organization, user, or device ID.",
+    "access": ["users.readonly", "applications.readonly", "organizations.readonly", "systems.readonly", "authn.readonly", "systeminsights.readonly"]
+  },
+  "audit": {
+    "question": "Where is the gap?",
+    "summary": "Adds per-user, per-app, per-device, and per-policy inventories, user and system groups, endpoint fleet counts and coverage, and the organization name and ID.",
+    "access": ["groups.readonly"]
+  },
+  "internal": {
+    "question": "Who or what specifically?",
+    "summary": "Adds Directory Insights audit events over a 7-day window and the local administrator accounts on each device.",
+    "access": ["directoryinsights.readonly"]
+  }
+}

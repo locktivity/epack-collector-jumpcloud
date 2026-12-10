@@ -137,28 +137,28 @@ func truncated(list string, kept, dropped int) error {
 		fmt.Errorf("%s: kept the first %d rows and left out %d", list, kept, dropped))
 }
 
-// listShortfall returns the shortfall error for a V1 list, or nil when it
-// was read in full.
-func listShortfall(op string, read, total int) error {
+// listShortfall returns the shortfall error for a V1 list, naming the call
+// that ended it, or nil when it was read in full.
+func listShortfall(answer jumpcloud.Answer, op string, read, total int) error {
 	if read >= total {
 		return nil
 	}
-	return shortfall(op, read, total, jumpcloud.MaxResults)
+	return answer.Wrap(shortfall(op, read, total, jumpcloud.MaxResults))
 }
 
 // systemsShortfall returns the shortfall error for the systems list, or nil
 // when it held as many distinct device IDs as the total JumpCloud reported.
 // A list that repeats a row can reach the total while missing a system.
-func systemsShortfall(rows, distinct, total int) error {
-	if err := listShortfall(jumpcloud.OpListSystems, rows, total); err != nil {
+func systemsShortfall(answer jumpcloud.Answer, rows, distinct, total int) error {
+	if err := listShortfall(answer, jumpcloud.OpListSystems, rows, total); err != nil {
 		return err
 	}
 	if distinct >= total {
 		return nil
 	}
-	return componentsdk.CodeError(componentsdk.CodeInvalidResponse, fmt.Errorf(
+	return answer.Wrap(componentsdk.CodeError(componentsdk.CodeInvalidResponse, fmt.Errorf(
 		"%s: JumpCloud reported %d systems and listed %d distinct device IDs",
-		jumpcloud.OpListSystems, total, distinct))
+		jumpcloud.OpListSystems, total, distinct)))
 }
 
 // rowPointer addresses a field of one row of an array.

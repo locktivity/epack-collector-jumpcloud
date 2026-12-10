@@ -36,7 +36,7 @@ func TestClient_AuthHeaders(t *testing.T) {
 		jsonResponse(w, map[string]any{"totalCount": 0, "results": []any{}})
 	})
 
-	_, _, _ = client.ListSystemUsers(context.Background())
+	_, _, _, _ = client.ListSystemUsers(context.Background())
 	if gotKey != "test-api-key" {
 		t.Errorf("x-api-key = %q, want test-api-key", gotKey)
 	}
@@ -56,7 +56,7 @@ func TestClient_OrgIDHeader(t *testing.T) {
 	client := NewClient(srv.Client(), "key", "org-123")
 	client.SetConsoleURL(srv.URL)
 
-	_, _, _ = client.ListSystemUsers(context.Background())
+	_, _, _, _ = client.ListSystemUsers(context.Background())
 	if gotOrgID != "org-123" {
 		t.Errorf("x-org-id = %q, want org-123", gotOrgID)
 	}
@@ -67,12 +67,12 @@ func TestClient_ListSystemUsers(t *testing.T) {
 		jsonResponse(w, map[string]any{
 			"totalCount": 1,
 			"results": []map[string]any{
-				{"_id": "u1", "username": "alice", "state": "ACTIVATED", "totp_enabled": true},
+				{"_id": "u1", "username": "alice", "state": "ACTIVATED", "totp_enabled": true, "account_locked": false, "enable_user_portal_multifactor": false},
 			},
 		})
 	})
 
-	users, total, err := client.ListSystemUsers(context.Background())
+	users, total, _, err := client.ListSystemUsers(context.Background())
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -97,7 +97,7 @@ func TestClient_ListApplications(t *testing.T) {
 		})
 	})
 
-	apps, _, err := client.ListApplications(context.Background())
+	apps, _, _, err := client.ListApplications(context.Background())
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -113,7 +113,7 @@ func TestClient_ListApplications(t *testing.T) {
 func TestClient_ListAuthPolicies_BareArray(t *testing.T) {
 	_, client := testServer(t, func(w http.ResponseWriter, r *http.Request) {
 		jsonResponse(w, []map[string]any{
-			{"id": "p1", "name": "MFA Policy", "type": "user_portal"},
+			{"id": "p1", "name": "MFA Policy", "type": "user_portal", "disabled": false},
 		})
 	})
 
@@ -146,7 +146,7 @@ func TestClient_ListSystems_V1Envelope(t *testing.T) {
 		})
 	})
 
-	systems, total, err := client.ListSystems(context.Background())
+	systems, total, _, err := client.ListSystems(context.Background())
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -165,7 +165,7 @@ func TestClient_ListAdministrators_UsesUsersEndpoint(t *testing.T) {
 		]}`))
 	})
 
-	admins, total, err := client.ListAdministrators(context.Background())
+	admins, total, _, err := client.ListAdministrators(context.Background())
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -185,7 +185,7 @@ func TestClient_PagedListsSortByID(t *testing.T) {
 		v1   bool
 		call func(*Client) error
 	}{
-		{"systems", true, func(c *Client) error { _, _, err := c.ListSystems(context.Background()); return err }},
+		{"systems", true, func(c *Client) error { _, _, _, err := c.ListSystems(context.Background()); return err }},
 		{"usergroups", false, func(c *Client) error { _, _, err := c.ListUserGroups(context.Background()); return err }},
 		{"systemgroups", false, func(c *Client) error { _, _, err := c.ListSystemGroups(context.Background()); return err }},
 		{"authn policies", false, func(c *Client) error { _, _, err := c.ListAuthPolicies(context.Background()); return err }},
@@ -214,13 +214,13 @@ func TestClient_PagedListsSortByID(t *testing.T) {
 func TestClient_ListSystems_EndpointFields(t *testing.T) {
 	_, client := testServer(t, func(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte(`{"totalCount":2,"results":[
-			{"_id":"s1","os":"Mac OS X","osFamily":"darwin","version":"15.1","lastContact":"2026-10-16T10:00:00.000Z",
+			{"_id":"s1","os":"Mac OS X","osFamily":"darwin","version":"15.1","active":true,"lastContact":"2026-10-16T10:00:00.000Z",
 			 "fde":{"active":false,"keyPresent":true},"primarySystemUser":{"id":"u1"}},
-			{"_id":"s2","os":"Windows","osVersionDetail":{"version":"10.0.22631"},"lastContact":null,"fde":{}}
+			{"_id":"s2","os":"Windows","osVersionDetail":{"version":"10.0.22631"},"active":true,"lastContact":null,"fde":{}}
 		]}`))
 	})
 
-	systems, _, err := client.ListSystems(context.Background())
+	systems, _, _, err := client.ListSystems(context.Background())
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -334,7 +334,7 @@ func TestClient_ErrorUnauthorized(t *testing.T) {
 		_, _ = w.Write([]byte(`{"message":"Unauthorized"}`))
 	})
 
-	_, _, err := client.ListSystemUsers(context.Background())
+	_, _, _, err := client.ListSystemUsers(context.Background())
 	if err == nil {
 		t.Fatal("expected error")
 	}
@@ -353,7 +353,7 @@ func TestClient_ErrorLeavesOutTheBody(t *testing.T) {
 		_, _ = w.Write([]byte(`{"message":"a message naming a resource"}`))
 	})
 
-	_, _, err := client.ListSystemUsers(context.Background())
+	_, _, _, err := client.ListSystemUsers(context.Background())
 	if err == nil {
 		t.Fatal("expected error")
 	}
@@ -370,7 +370,7 @@ func TestClient_V1PageWithoutResultsIsInvalid(t *testing.T) {
 		jsonResponse(w, map[string]any{})
 	})
 
-	_, _, err := client.ListSystems(context.Background())
+	_, _, _, err := client.ListSystems(context.Background())
 	if code := componentsdk.Classify(err); code != componentsdk.CodeInvalidResponse {
 		t.Errorf("code = %s (%v), want invalid_response", code, err)
 	}
@@ -407,20 +407,20 @@ func TestClient_Pagination(t *testing.T) {
 		case "0", "":
 			users := make([]map[string]any, 100)
 			for i := range users {
-				users[i] = map[string]any{"_id": "u", "username": "user", "state": "ACTIVATED"}
+				users[i] = map[string]any{"_id": "u", "username": "user", "state": "ACTIVATED", "account_locked": false, "enable_user_portal_multifactor": false}
 			}
 			jsonResponse(w, map[string]any{"totalCount": 150, "results": users})
 		default:
 			users := make([]map[string]any, 50)
 			for i := range users {
-				users[i] = map[string]any{"_id": "u", "username": "user", "state": "ACTIVATED"}
+				users[i] = map[string]any{"_id": "u", "username": "user", "state": "ACTIVATED", "account_locked": false, "enable_user_portal_multifactor": false}
 			}
 			jsonResponse(w, map[string]any{"totalCount": 150, "results": users})
 		}
 		pages++
 	})
 
-	users, total, err := client.ListSystemUsers(context.Background())
+	users, total, _, err := client.ListSystemUsers(context.Background())
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -444,7 +444,7 @@ func TestClient_ContextCancellation(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
-	_, _, err := client.ListSystemUsers(ctx)
+	_, _, _, err := client.ListSystemUsers(ctx)
 	if err == nil {
 		t.Fatal("expected error from cancelled context")
 	}
@@ -465,5 +465,71 @@ func TestPermission(t *testing.T) {
 		if got := Permission(op); got != scope {
 			t.Errorf("Permission(%s) = %q, want %q", op, got, scope)
 		}
+	}
+}
+
+func TestListsFailOnAnItemWithoutAFieldTheyNeed(t *testing.T) {
+	v1 := func(item string) string { return `{"totalCount":1,"results":[` + item + `]}` }
+	cases := []struct {
+		name string
+		body string
+		list func(*Client) error
+	}{
+		{"a user with no state", v1(`{"_id":"u1","account_locked":false,"enable_user_portal_multifactor":false}`), func(c *Client) error {
+			_, _, _, err := c.ListSystemUsers(context.Background())
+			return err
+		}},
+		{"a user enrollment with no webAuthnStatus", v1(`{"_id":"u1","state":"ACTIVATED","account_locked":false,"enable_user_portal_multifactor":false,
+			"mfaEnrollment":{"totpStatus":"ENROLLED","pushStatus":"NOT_ENROLLED"}}`), func(c *Client) error {
+			_, _, _, err := c.ListSystemUsers(context.Background())
+			return err
+		}},
+		{"an application sso with no type", v1(`{"_id":"app1","sso":{}}`), func(c *Client) error {
+			_, _, _, err := c.ListApplications(context.Background())
+			return err
+		}},
+		{"an administrator with a null totpEnrolled", v1(`{"_id":"a1","enableMultiFactor":true,"totpEnrolled":null}`), func(c *Client) error {
+			_, _, _, err := c.ListAdministrators(context.Background())
+			return err
+		}},
+		{"a system with no _id", v1(`{"os":"Ubuntu","active":true}`), func(c *Client) error {
+			_, _, _, err := c.ListSystems(context.Background())
+			return err
+		}},
+		{"a policy MFA obligation with no required", `[{"id":"p1","type":"user_portal","disabled":false,"effect":{"obligations":{"mfa":{}}}}]`, func(c *Client) error {
+			_, _, err := c.ListAuthPolicies(context.Background())
+			return err
+		}},
+		{"a policy factor with no type", `[{"id":"p1","type":"admin_portal","disabled":false,"effect":{"obligations":{"mfaFactors":[{}]}}}]`, func(c *Client) error {
+			_, _, err := c.ListAuthPolicies(context.Background())
+			return err
+		}},
+		{"a policy condition with no value", `[{"id":"p1","type":"sso","disabled":false,"conditions":{"all":[{"deviceManaged":null}]}}]`, func(c *Client) error {
+			_, _, err := c.ListAuthPolicies(context.Background())
+			return err
+		}},
+		{"an insight row with no collection_time", `[{"system_id":"s1","global_state":1}]`, func(c *Client) error {
+			_, _, err := c.ListALF(context.Background())
+			return err
+		}},
+		{"an event with no event_type", `[{"id":"e1","service":"directory"}]`, func(c *Client) error {
+			_, err := c.QueryEvents(context.Background(), "directory", time.Now().Add(-time.Hour), time.Now(), 10)
+			return err
+		}},
+	}
+	for _, tc := range cases {
+		_, c := testServer(t, func(w http.ResponseWriter, _ *http.Request) {
+			_, _ = w.Write([]byte(tc.body))
+		})
+		if got := componentsdk.Classify(tc.list(c)); got != componentsdk.CodeInvalidResponse {
+			t.Errorf("%s: code = %s, want invalid_response", tc.name, got)
+		}
+	}
+
+	_, c := testServer(t, func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`[{"id":"p1","type":"sso","disabled":false,"effect":{"action":"allow"},"conditions":{"all":[{"deviceManaged":true}]}}]`))
+	})
+	if policies, _, err := c.ListAuthPolicies(context.Background()); err != nil || len(policies) != 1 {
+		t.Errorf("a policy with no obligations: %v, %+v, want the policy", err, policies)
 	}
 }

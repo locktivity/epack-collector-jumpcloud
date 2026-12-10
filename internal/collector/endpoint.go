@@ -137,26 +137,36 @@ func noSourceReason(code componentsdk.Code) string {
 	return noSource
 }
 
+// insightRow is a System Insights row, which keeps the call it came from.
+type insightRow interface {
+	Missing(field string) error
+}
+
 // insightSource holds one System Insights table grouped by system ID, and
 // how complete the read was. err is the error the read failed with, and
 // capped is true when the collector's row limit stopped it. orphans counts
-// the rows with no system ID.
-type insightSource[T any] struct {
+// the rows with an empty system ID, and orphan is the first of them.
+type insightSource[T insightRow] struct {
 	byDevice map[string][]T
 	orphans  int
+	orphan   T
 	capped   bool
 	err      error
 	op       string
 }
 
-func newInsightSource[T any](rows []T, capped bool, key func(T) string) *insightSource[T] {
+func newInsightSource[T insightRow](rows []T, capped bool, key func(T) string) *insightSource[T] {
 	src := &insightSource[T]{byDevice: make(map[string][]T), capped: capped}
 	for _, r := range rows {
-		if k := key(r); k != "" {
+		k := key(r)
+		if k != "" {
 			src.byDevice[k] = append(src.byDevice[k], r)
-		} else {
-			src.orphans++
+			continue
 		}
+		if src.orphans == 0 {
+			src.orphan = r
+		}
+		src.orphans++
 	}
 	return src
 }
@@ -166,7 +176,7 @@ func newInsightSource[T any](rows []T, capped bool, key func(T) string) *insight
 // because JumpCloud left the ID out.
 func (s *insightSource[T]) none() controlResult {
 	if s.orphans > 0 {
-		return missingField(s.op, "system_id", time.Time{})
+		return missingField(s.orphan.Missing("system_id"), time.Time{})
 	}
 	return unknownBecause("")
 }
@@ -206,7 +216,7 @@ func (s *insightSource[T]) unread() controlResult {
 	return controlResult{state: stateUnknown, reason: s.missingReason(), err: s.failure()}
 }
 
-func fetchInsight[T any](ctx context.Context, diag *diagnosticsTracker, surface, op string,
+func fetchInsight[T insightRow](ctx context.Context, diag *diagnosticsTracker, surface, op string,
 	fetch func(context.Context) ([]T, bool, error), key func(T) string) *insightSource[T] {
 	rows, capped, err := fetch(ctx)
 	if err != nil {
@@ -224,6 +234,7 @@ func fetchInsight[T any](ctx context.Context, diag *diagnosticsTracker, surface,
 type endpointInputs struct {
 	systems     []jumpcloud.System
 	serverTotal int
+	answer      jumpcloud.Answer
 	users       []jumpcloud.SystemUser
 	orgID       string
 	level       componentsdk.Level
@@ -278,8 +289,9 @@ type controlResult struct {
 	// could not be read. Such a reading is left out with a gap.
 	err error
 	// missing is set when the reading is unknown because JumpCloud left
-	// out a field it needs. The device still counts as unknown, and the
-	// control's percentage is left out with a partial gap. An unknown that
+	// out a field it needs. The device still counts as unknown, the
+	// control's percentage is left out, and its counts carry a partial gap
+	// that names the call. An unknown that
 	// JumpCloud's data gives, such as a stale or unrecognized reading, has
 	// no missing error.
 	missing error
@@ -289,12 +301,11 @@ func unknownBecause(reason string) controlResult {
 	return controlResult{state: stateUnknown, reason: reason}
 }
 
-// missingField returns the unknown reading of a device whose answer from op
-// has field missing or null. at is the observation time of the row that
-// lacks it, if the row has one.
-func missingField(op, field string, at time.Time) controlResult {
-	return controlResult{state: stateUnknown, observedAt: at, reason: reasonSourceError,
-		missing: componentsdk.CodeError(componentsdk.CodeInvalidResponse, fmt.Errorf("%s: %s is missing or null", op, field))}
+// missingField returns the unknown reading of a device whose answer lacks
+// a field, with the error that names the field and the call. at is the
+// observation time of the row that lacks it, if the row has one.
+func missingField(err error, at time.Time) controlResult {
+	return controlResult{state: stateUnknown, observedAt: at, reason: reasonSourceError, missing: err}
 }
 
 type evaluatedDevice struct {
@@ -328,7 +339,7 @@ func (d evaluatedDevice) observations() map[string]ControlObservation {
 func buildEndpointPosture(in endpointInputs) *EndpointPosture {
 	systems, conflicts := reconcileSystems(in.systems, in.now)
 	in.conflicts = conflicts
-	shortfall := systemsShortfall(len(in.systems), len(systems), in.serverTotal)
+	shortfall := systemsShortfall(in.answer, len(in.systems), len(systems), in.serverTotal)
 	complete := shortfall == nil
 	audit := in.level.AtLeast(componentsdk.LevelAudit)
 
@@ -530,8 +541,8 @@ func evaluateDevice(s *jumpcloud.System, in endpointInputs) evaluatedDevice {
 // applyFleetMetrics writes the fleet totals and each measured control's
 // percentage. A control with any reading a failed table read left out has
 // no percentage or coverage. A control with a device whose reading lacks a
-// field JumpCloud left out has coverage but no percentage. The counts and
-// coverage are written from the audit level.
+// field JumpCloud left out has coverage, under a partial gap, but no
+// percentage. The counts and coverage are written from the audit level.
 func applyFleetMetrics(ep *EndpointPosture, devices []evaluatedDevice, audit bool) {
 	total := len(devices)
 	mdm := 0
@@ -764,19 +775,19 @@ func fdeResult(s *jumpcloud.System, in endpointInputs) controlResult {
 	}
 	agent := strings.TrimSpace(s.AgentVersion) != ""
 	if (s.FDE != nil || agent) && strings.TrimSpace(s.LastContact) == "" {
-		return missingField(jumpcloud.OpListSystems, "lastContact", time.Time{})
+		return missingField(s.Missing("lastContact"), time.Time{})
 	}
 	if !isFresh(s.LastContact, in) {
 		return unknownBecause(reasonStale)
 	}
 	if s.FDE == nil && agent {
-		return missingField(jumpcloud.OpListSystems, "fde", time.Time{})
+		return missingField(s.Missing("fde"), time.Time{})
 	}
 	if s.FDE == nil {
 		return unknownBecause("")
 	}
 	if s.FDE.Active == nil {
-		return missingField(jumpcloud.OpListSystems, "fde.active", time.Time{})
+		return missingField(s.Missing("fde.active"), time.Time{})
 	}
 	if *s.FDE.Active {
 		return controlResult{state: statePass}
@@ -811,7 +822,7 @@ func evalBitLocker(systemID string, in endpointInputs) controlResult {
 	var observed time.Time
 	var missing error
 	for _, key := range slices.Sorted(maps.Keys(byVolume)) {
-		v := fromRows(byVolume[key], src.op, in, func(r jumpcloud.InsightBitLocker) string { return r.CollectionTime }, judgeBitLocker)
+		v := fromRows(byVolume[key], in, func(r jumpcloud.InsightBitLocker) string { return r.CollectionTime }, judgeBitLocker)
 		if missing == nil {
 			missing = v.missing
 		}
@@ -978,17 +989,17 @@ func evalAntimalware(s *jumpcloud.System, family string, in endpointInputs) (con
 	}
 	ts := func(r jumpcloud.InsightWindowsSecurityProduct) string { return r.CollectionTime }
 	latest, at, ok := latestFresh(rows, ts, in)
-	switch {
-	case !ok && undated(rows, ts):
-		r := missingField(src.op, "collection_time", time.Time{})
-		return r, r
-	case !ok:
+	if !ok {
+		if row, undated := firstUndated(rows, ts); undated {
+			r := missingField(row.Missing("collection_time"), time.Time{})
+			return r, r
+		}
 		return unknownBecause(reasonStale), unknownBecause(reasonStale)
 	}
 
-	// absent names the first null field that left a product unclassified
-	// or its health unknown.
-	absent := ""
+	// absent is the error for the first null field that left a product
+	// unclassified or its health unknown.
+	var absent error
 	unclassified := 0
 	var antivirus []jumpcloud.InsightWindowsSecurityProduct
 	for _, r := range latest {
@@ -997,8 +1008,8 @@ func evalAntimalware(s *jumpcloud.System, family string, in endpointInputs) (con
 			antivirus = append(antivirus, r)
 		case "":
 			unclassified++
-			if r.Type == nil && absent == "" {
-				absent = "type"
+			if r.Type == nil && absent == nil {
+				absent = r.Missing("type")
 			}
 		}
 	}
@@ -1009,8 +1020,8 @@ func evalAntimalware(s *jumpcloud.System, family string, in endpointInputs) (con
 
 	if len(antivirus) == 0 {
 		switch {
-		case unclassified > 0 && absent != "":
-			r := missingField(src.op, absent, at)
+		case unclassified > 0 && absent != nil:
+			r := missingField(absent, at)
 			return r, r
 		case unclassified > 0:
 			return unknown, unknown
@@ -1026,16 +1037,16 @@ func evalAntimalware(s *jumpcloud.System, family string, in endpointInputs) (con
 			return pass, pass
 		case stateUnknown:
 			allFailing = false
-			if absent == "" {
-				absent = field
+			if absent == nil && field != "" {
+				absent = r.Missing(field)
 			}
 		}
 	}
 	switch {
 	case allFailing:
 		return pass, fail
-	case absent != "":
-		return pass, missingField(src.op, absent, at)
+	case absent != nil:
+		return pass, missingField(absent, at)
 	}
 	return pass, unknown
 }
@@ -1076,7 +1087,7 @@ func localAdmins(systemID string, in endpointInputs) *[]LocalAdminAccount {
 }
 
 // fromInsight evaluates a single-reading control for a device from a table.
-func fromInsight[T any](src *insightSource[T], systemID string, in endpointInputs, ts func(T) string, judge func(T) (string, string)) controlResult {
+func fromInsight[T insightRow](src *insightSource[T], systemID string, in endpointInputs, ts func(T) string, judge func(T) (string, string)) controlResult {
 	if src == nil {
 		return unknownBecause("")
 	}
@@ -1087,26 +1098,27 @@ func fromInsight[T any](src *insightSource[T], systemID string, in endpointInput
 	if len(rows) == 0 {
 		return src.none()
 	}
-	return fromRows(rows, src.op, in, ts, judge)
+	return fromRows(rows, in, ts, judge)
 }
 
-// fromRows judges the latest fresh rows from op. Rows sharing the latest
-// timestamp that disagree yield unknown rather than picking one. A reading
-// left unknown by a null field the judge names, or with no fresh row
-// because a row has no collection time, lacks a field JumpCloud left out.
-func fromRows[T any](rows []T, op string, in endpointInputs, ts func(T) string, judge func(T) (string, string)) controlResult {
+// fromRows judges the latest fresh rows. Rows sharing the latest timestamp
+// that disagree yield unknown rather than picking one. A reading left
+// unknown by a null field the judge names, or with no fresh row because a
+// row has no collection time, lacks a field JumpCloud left out.
+func fromRows[T insightRow](rows []T, in endpointInputs, ts func(T) string, judge func(T) (string, string)) controlResult {
 	latest, at, ok := latestFresh(rows, ts, in)
-	switch {
-	case !ok && undated(rows, ts):
-		return missingField(op, "collection_time", time.Time{})
-	case !ok:
+	if !ok {
+		if row, undated := firstUndated(rows, ts); undated {
+			return missingField(row.Missing("collection_time"), time.Time{})
+		}
 		return unknownBecause(reasonStale)
 	}
-	state, absent := "", ""
+	state := ""
+	var absent error
 	for _, r := range latest {
 		s, field := judge(r)
-		if absent == "" {
-			absent = field
+		if absent == nil && field != "" {
+			absent = r.Missing(field)
 		}
 		switch {
 		case state == "":
@@ -1115,16 +1127,21 @@ func fromRows[T any](rows []T, op string, in endpointInputs, ts func(T) string, 
 			state = stateUnknown
 		}
 	}
-	if state == stateUnknown && absent != "" {
-		return missingField(op, absent, at)
+	if state == stateUnknown && absent != nil {
+		return missingField(absent, at)
 	}
 	return controlResult{state: state, observedAt: at}
 }
 
-// undated reports whether any row has no collection time. System Insights
-// sends one on every row.
-func undated[T any](rows []T, ts func(T) string) bool {
-	return slices.ContainsFunc(rows, func(r T) bool { return strings.TrimSpace(ts(r)) == "" })
+// firstUndated returns the first row with no collection time, and whether
+// there is one. System Insights sends one on every row.
+func firstUndated[T any](rows []T, ts func(T) string) (T, bool) {
+	i := slices.IndexFunc(rows, func(r T) bool { return strings.TrimSpace(ts(r)) == "" })
+	if i < 0 {
+		var none T
+		return none, false
+	}
+	return rows[i], true
 }
 
 // --- Observation time handling ---
@@ -1236,7 +1253,7 @@ func osFamily(s *jumpcloud.System) string {
 // detailed artifact, so both report identical figures. A control with any
 // reading a failed table read left out has no summary. A control with a
 // device whose reading lacks a field JumpCloud left out has a null
-// percentage.
+// percentage, and the collector records a partial gap on its summary.
 func deviceControlsFrom(ep *EndpointPosture) *DeviceControls {
 	dc := &DeviceControls{
 		DiscoveryComplete:        ep.Scope.DiscoveryComplete,
