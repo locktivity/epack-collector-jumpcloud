@@ -5,7 +5,7 @@ go 1.27.0
 toolchain go1.27.5
 
 require (
-	github.com/locktivity/epack v0.14.2
+	github.com/locktivity/epack v0.14.3
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
 )
 
