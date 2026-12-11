@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The collector is built on epack v0.14.2.
+
 ## v0.2.5
 
 - The collector is built on epack v0.14.1 and Go 1.27.5, and CI runs epack's shared collector workflow, which adds the conformance, surface, trace map and evidence diff checks. The test suite declares the checks it softens as waivers with a reason and an expiry date, including that no sandbox recording exists yet, and `make check` runs what CI runs.
